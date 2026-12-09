@@ -272,6 +272,29 @@
   .pay > div.rem { left: 0.7mm; width: 74mm; white-space: normal; }
   .pageno { right: 15mm; top: 276mm; font-size: 7pt; color: #333; }
 
+  /* ---------- second invoice layout: positions in points ---------- */
+  .p2 { font: 6.6pt/9.75pt Tahoma, Verdana, "DejaVu Sans", Arial, sans-serif; }
+  .p2 .a { position: absolute; white-space: nowrap; }
+  .p2 .b, .p2 b { font-weight: bold; }
+  .p2 .pre { white-space: pre; }
+  .p2 .w { white-space: nowrap; }
+  .p2 .ml { white-space: pre-line; overflow: hidden; }
+  .p2 .ml [contenteditable] { display: block; }
+  .p2 .rule { left: 18pt; width: 559pt; border-top: 0.5pt solid #000; }
+  .p2 .rt { left: auto !important; right: 27.5pt; }
+  .p2 .hdr2 { left: 18pt; width: 549pt; height: 9.75pt; font-weight: bold; }
+  .p2 .hdr2 .hd { position: absolute; top: 0; }
+  .p2 .items2 { left: 18pt; top: 187.5pt; width: 548.7pt; white-space: normal; }
+  .p2 .it .g { display: grid; grid-template-columns: 22pt 122pt 42.3pt 40.7pt 16pt 60.6pt 51.6pt 37.1pt 55pt 48.5pt 52.9pt; min-height: 12pt; }
+  .p2 .it .g .c { text-align: center; } .p2 .it .g .r { text-align: right; }
+  .p2 .it .g .ds { padding-left: 2pt; overflow-wrap: anywhere; }
+  .p2 .it .s { position: relative; box-sizing: border-box; height: 11.2pt; padding-top: 0.7pt; font-size: 5.8pt; line-height: 7pt; white-space: nowrap; }
+  .p2 .it .s:has(> [contenteditable]:empty):not(:focus-within) { height: 0; padding: 0; }
+  .p2 .it .s > [contenteditable]:empty:not(:focus) { position: absolute; left: -17pt; top: -9pt; width: 13pt; height: 8pt; padding: 0; overflow: hidden; font-size: 6pt; }
+  .p2 .rem2 { font-size: 7.45pt; line-height: 10.8pt; white-space: normal; width: 222pt; max-height: 32.4pt; overflow: hidden; }
+  .p2 .pay2 { width: 80pt; text-align: center; }
+  .p2 .twice { text-shadow: 0.25pt 0 0 currentColor; }                      /* struck twice, as on the original form */
+  @media print { .p2 .it .s > [contenteditable]:empty { display: none; } }
   /* fields not available in the data: editable, marked on screen only */
   [contenteditable] { outline: none; }
   @media screen { [contenteditable]:empty { background: #fff7d6; outline: 1px dashed #d4a514; padding: 0 2mm; }
@@ -508,6 +531,20 @@
       </div>
     </section>
 
+    <!-- ===================== COMPANY DETAILS ===================== -->
+    <section class="view small" id="view-company" hidden>
+      <div class="wt"><span>Company Details - Setup</span><span class="wb"><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
+      <form class="wbody pad" id="coForm" autocomplete="off">
+        <div class="row" id="coCodeRow"><label for="coCode">Company Code</label><input class="in" id="coCode" readonly tabindex="-1"></div>
+        <div class="row"><label for="coName">Company Name</label><input class="in" id="coName" maxlength="60"></div>
+        <div class="row"><label for="coPan">Company PAN</label><input class="in" id="coPan" maxlength="10"></div>
+        <div class="row"><label for="coLayout">Invoice Layout</label><select class="in" id="coLayout"><option value="1">Layout 1 - full page</option><option value="2">Layout 2 - half page</option></select></div>
+        <div class="hint" style="margin:8px 0 10px; line-height:1.6">Every invoice of this company is printed in the layout chosen here. Reports of a company with another PAN are refused.</div>
+        <div id="coMsg" class="pmsg"></div>
+        <div class="btnrow" style="justify-content:flex-start"><button class="sbtn def" type="submit">Update</button><button class="sbtn" type="button" data-cmd="closewin">Cancel</button></div>
+      </form>
+    </section>
+
     <!-- ===================== CHANGE PASSWORD ===================== -->
     <section class="view small" id="view-password" hidden>
       <div class="wt"><span>Change Password</span><span class="wb"><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
@@ -546,8 +583,10 @@
             <img class="lgmark" src="data:image/png;base64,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" alt="MAP Business Five">
             <div class="lgsub" id="lgSub"></div>
             <div class="lgf">
+              <label for="lgCode" id="lgCodeL">Company Code</label><em id="lgCodeS">*</em><input class="in" id="lgCode" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false">
               <label for="lgCompany" id="lgCompanyL">Company Name</label><em id="lgCompanyS"></em><input class="in" id="lgCompany" maxlength="60">
               <label for="lgPan" id="lgPanL">Company PAN</label><em id="lgPanS"></em><input class="in" id="lgPan" maxlength="10" autocomplete="off">
+              <label for="lgLayout" id="lgLayoutL">Invoice Layout</label><em id="lgLayoutS"></em><select class="in" id="lgLayout"><option value="1">Layout 1 - full page</option><option value="2">Layout 2 - half page</option></select>
               <label for="lgUser">User ID</label><em>*</em><input class="in" id="lgUser" maxlength="30">
               <label for="lgPw">Password:</label><em>*</em><input class="in" id="lgPw" type="password">
               <label for="lgPw2" id="lgPw2L">Confirm Password:</label><em id="lgPw2S">*</em><input class="in" id="lgPw2" type="password">
@@ -555,7 +594,7 @@
             <div class="lgtxt"><b id="lgLock"></b><div id="lgNote"></div><div id="lgMsg"></div></div>
           </div>
         </div>
-        <div class="lgbtn"><button type="button" class="link" id="lgForgot">Forgot password</button><button class="sbtn def" id="lgOk" type="submit">OK</button><button class="sbtn" id="lgExit" type="button">Exit</button></div>
+        <div class="lgbtn"><button type="button" class="link" id="lgNew" hidden>Set up this company</button><button type="button" class="link" id="lgForgot">Forgot password</button><button class="sbtn def" id="lgOk" type="submit">OK</button><button class="sbtn" id="lgExit" type="button">Exit</button></div>
       </form>
     </div>
   </div>
@@ -1055,7 +1094,7 @@ function buildInvoice(rows) {
     qty = qtyText(qty);
     const exact = gross * rate / 100;                                       /* file tax is rounded to paise: use the exact value when it agrees */
     if (tax === '' || tax == null || Math.abs(exact - num(tax)) < 0.011) tax = exact; else tax = num(tax);
-    lines.push({ name, serial, hsn, qty, price, gross, rate, tax, total: gross + tax, item: item || '', taxCode: taxCode || '' });
+    lines.push({ name, serial, hsn, qty, price, gross, rate, tax, total: gross + tax, item: item || '', taxCode: taxCode || '', seq: lines.length });
   };
   rows.forEach(r => {
     const price = clean(r.price) !== '' ? num(r.price) : num(r.qty) ? num(r.gross) / num(r.qty) : num(r.gross);       /* no price column: taxable value per unit */
@@ -1118,7 +1157,7 @@ function paginate(rowsHtml, cls, cols) {
   return pages;
 }
 
-function renderInvoice(rows) {
+function renderInvoice1(rows) {
   const v = buildInvoice(rows), h = v.h, cls = v.igst ? 'ig' : 'cg';
   const w = a => a.map(x => '<col style="width:' + x + 'mm">').join('');
   const cols = v.igst ? w([6.5, 55.4, 16.2, 9.7, 18.9, 17.1, 14.8, 28.6, 18.9]) : w([6.5, 55.4, 16.2, 9.7, 18.9, 17.1, 14.8, 17.1, 17.5, 19.2]);
@@ -1174,6 +1213,103 @@ function renderInvoice(rows) {
   return html;
 }
 
+
+/* =====================================================================
+   SECOND INVOICE LAYOUT  (chosen per company)
+   Half-sheet form on the top of an A4 page; all positions are in points,
+   measured from the sample invoices of that layout.
+   ===================================================================== */
+let LAYOUT = 1;                                                             /* 1 = first layout, 2 = second layout; set at login */
+function amountWords(n) {                                                   /* 63305 -> SIXTY-THREE THOUSAND THREE HUNDRED FIVE */
+  n = Math.round(Math.abs(n)); if (!n) return 'ZERO';
+  const O = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN'];
+  const T = ['', '', 'TWENTY', 'THIRTY', 'FORTY', 'FIFTY', 'SIXTY', 'SEVENTY', 'EIGHTY', 'NINETY'];
+  const h = x => (x >= 100 ? O[Math.floor(x / 100)] + ' HUNDRED' + (x % 100 ? ' ' : '') : '') + (x % 100 < 20 ? O[x % 100] : T[Math.floor(x % 100 / 10)] + (x % 10 ? '-' + O[x % 10] : ''));
+  const out = [];
+  for (const [d, w] of [[1e9, ' BILLION'], [1e6, ' MILLION'], [1e3, ' THOUSAND'], [1, '']]) { const q = Math.floor(n / d); n %= d; if (q) out.push(h(q) + w); }
+  return out.join(' ');
+}
+function addressLines2(raw, mobile, pin) {                                  /* the address lines as they are in the data, then "mobile-" */
+  const L = String(raw == null ? '' : raw).replace(/&amp;/g, '&').replace(/_x000D_/gi, '').replace(/\r/g, '').split('\n').map(x => x.replace(/\s+/g, ' ').trim());
+  while (L.length && (!L[L.length - 1] || /^(IN|INDIA)$/i.test(L[L.length - 1]))) L.pop();
+  while (L.length && !L[0]) L.shift();
+  if (L.length === 1 && pin && L[0].indexOf(pin) < 0) L.push(pin);
+  if (mobile) L.push(mobile + '-');
+  return L.join('\n');
+}
+/* the original form breaks lines only at spaces (never after "-" or "/"), so such words are kept whole */
+const words2 = s => esc(s).split(/([ \n]+)/).map(w => /[^A-Za-z0-9 \n]/.test(w) && !/^[ \n]+$/.test(w) ? '<span class="w">' + w + '</span>' : w).join('');
+const ed2 = (v, ph) => '<span contenteditable="true" spellcheck="false"' + (ph ? ' data-ph="' + esc(ph) + '"' : '') + '>' + words2(v) + '</span>';
+const BODY2_PT = 119;                                                       /* room for item lines between the heading row and the totals */
+function paginate2(blocks) {
+  const box = document.createElement('div');
+  box.className = 'page p2'; box.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden';
+  box.innerHTML = '<div class="items2" style="position:static">' + blocks.join('') + '</div>';
+  document.body.appendChild(box);
+  const max = BODY2_PT * 96 / 72, pages = [[]]; let used = 0;
+  [...box.firstChild.children].forEach((el, i) => {
+    const hgt = el.getBoundingClientRect().height;
+    if (used + hgt > max && pages[pages.length - 1].length) { pages.push([]); used = 0; }
+    pages[pages.length - 1].push(blocks[i]); used += hgt;
+  });
+  box.remove();
+  return pages;
+}
+function renderInvoice2(rows) {
+  const v = buildInvoice(rows), h = v.h, lines = v.lines.slice().sort((a, b) => a.seq - b.seq);
+  const at = (x, y, html, cls, style) => '<div class="a' + (cls ? ' ' + cls : '') + '" style="left:' + x + 'pt;top:' + (y - 0.9).toFixed(1) + 'pt' + (style ? ';' + style : '') + '">' + html + '</div>';
+  const blocks = lines.map((l, i) =>
+    '<div class="it"><div class="g"><span class="c">' + (i + 1) + '</span><span class="ds">' + words2(l.name) + '</span><span></span><span>' + esc(l.hsn) + '</span><span class="c">' + esc(l.qty) + '</span>' +
+    '<span class="r">' + money(l.price) + '</span><span class="r">' + money(l.gross) + '</span><span class="r">' + l.rate.toFixed(2) + '%</span>' +
+    (v.igst ? '<span></span><span class="r">' + money(l.tax) + '</span>' : '<span class="r">' + money(l.tax / 2) + '</span><span class="r">' + money(l.tax / 2) + '</span>') +
+    '<span class="r">' + money(l.total) + '</span></div><div class="s">' + ed(l.serial, '+ serial no.') + '</div></div>');
+  const pageBlocks = paginate2(blocks), pages = pageBlocks.length;
+  const brAddr = code => (BR[code] && BR[code].addr) || '';
+  const brEd = (code, empty) => ed(brAddr(code) || empty || '', code ? 'address of ' + code : 'branch address', code ? ' data-br="' + esc(code) + '"' : '');
+  const mobile = clean(h.mobile), pin = (/\d{6}/.exec(String(h.pin)) || [''])[0], listed = BR[keyOf(h.custCode)];
+  const bill = clean(h.billAddr) ? addressLines2(h.billAddr, mobile, pin) : addressLines2((listed && listed.addr) || '', mobile, ''), ship = clean(h.shipAddr) ? addressLines2(h.shipAddr, mobile, pin) : bill;
+  const gstNo = clean(h.gstNo) || v.invNo, docNo = clean(h.docNum) && clean(h.docNum) !== gstNo ? clean(h.docNum) : (v.docNo !== gstNo ? v.docNo : '');
+  const dt = fmtDate(h.date).replace(/-/g, '/').split(' '), time = clean(h.time) || dt[1] || '';
+  const paid = ['cash', 'card', 'cheque'].map(k => num(h[k])), balance = clean(h.balance) !== '' ? num(h.balance) : v.net - paid[0] - paid[1] - paid[2];
+  const roundOff = r2(v.net - lines.reduce((t, l) => t + r2(l.total), 0));      /* the net amount less the printed line totals */
+  const title = v.title === 'CREDIT NOTE' ? 'CREDIT NOTE' : 'TAX INVOICE (CREDIT)';
+  const head = '<span class="hd" style="left:0">Sl.No</span><span class="hd" style="left:77.1pt">Description</span><span class="hd" style="left:184.4pt">HSN</span><span class="hd" style="left:227.2pt">Qty.</span>' +
+    '<span class="hd" style="left:269.4pt">Price</span><span class="hd" style="left:326.4pt">Gross</span><span class="hd" style="left:364.9pt">GST %</span>' +
+    (v.igst ? '<span class="hd" style="left:462.9pt">IGST Amt.</span>' : '<span class="hd" style="left:405.1pt">SGST Amt.</span><span class="hd" style="left:462.9pt">CGST Amt.</span>') + '<span class="hd" style="left:529.2pt">Total</span>';
+  let html = '';
+  for (let p = 0; p < pages; p++) {
+    const last = p === pages - 1;
+    html += '<div class="page p2">' +
+      at(392.4, 31.4, 'GSTIN : ' + esc(v.companyGstin), 'b') + at(492.3, 31.4, 'Branch : ' + esc(stateLabel(v.state)), 'b') +
+      at(424.9, 49.5, ed(title, 'title'), 'b') +
+      at(24, 55.5, 'Billed at : ' + brEd(v.whs)) + at(24, 73.5, 'Delivery from : ' + brEd(v.del !== v.whs ? v.del : '', ', , , \u00a0Ph.No:')) +
+      at(24, 91.5, 'Cust. GSTIN : ' + esc(v.gstin), 'b') + at(24, 101.2, 'Place of Supply : ' + esc(stateLabel(v.pos)), 'b') +
+      at(24, 120.7, '<b>Bill To Address</b> : <b>' + esc(clean(h.custName)) + '</b>') + at(24, 130.4, ed2(bill, 'customer address'), 'ml', 'width:310pt;max-height:39pt') +
+      at(354, 64, 'GST Invoice No', 'b') + at(426, 64, ': ' + esc(gstNo), 'b') +
+      at(354, 73.8, 'Date &amp; Time', 'b') + at(426, 73.8, ': ' + esc(dt[0]), 'b') + at(498, 73.8, ed(time, 'time'), 'b') +
+      at(354, 83.5, 'Sales Emp') + at(426, 83.5, ': ' + ed(clean(h.emp), 'sales employee')) +
+      at(354, 93.3, 'Internal Doc No.') + at(426, 93.3, ': ' + esc(docNo)) +
+      at(354, 109.5, 'Ship To Address :', 'b') + at(354, 119.2, ed2(ship, 'ship-to address'), 'ml', 'width:182pt;max-height:39pt') +
+      '<div class="a rule" style="top:170.8pt"></div><div class="a hdr2" style="top:174.5pt">' + head + '</div><div class="a rule" style="top:186.3pt"></div>' +
+      '<div class="a items2' + (v.igst ? ' ig' : '') + '">' + pageBlocks[p].join('') + '</div>' +
+      '<div class="a rule" style="top:308.5pt"></div>' +
+      (last
+        ? at(18, 316.9, 'Taxable Amt. : ' + money(v.taxable), 'b') +
+          (v.igst ? at(181.7, 316.9, 'IGST Amt. : ' + money(v.gst), 'b') : at(181.7, 310.9, 'SGST Amt.: ' + money(v.half), 'b') + at(180.7, 322.9, 'CGST Amt. : ' + money(v.half), 'b')) +
+          at(287.8, 316.9, 'GST Amt. : ' + money(v.gst), 'b') +
+          at(413.5, 316.9, 'ROUND OFF', 'b') + at(467.5, 316.9, ':', 'b') + at(0, 316.9, money(roundOff), 'b rt') +
+          at(413.5, 331.6, 'NET AMOUNT', 'b') + at(485.5, 331.6, ':', 'b') + at(0, 331.6, money(v.net), 'b rt') +
+          at(24, 334.9, 'RUPEES  ' + amountWords(v.net) + ' ONLY', 'pre') +
+          '<div class="a rule" style="top:354.5pt"></div>' +
+          at(18, 359.1, ed2(clean(h.remarks).replace(/^@@\d+@@\s*/, ''), 'remarks'), 'rem2') +
+          ['CASH', 'CARD', 'CHEQUE', 'BALANCE'].map((k, i) => '<div class="a pay2' + (i === 1 ? ' twice' : '') + '" style="left:' + [273, 351, 428, 500][i] + 'pt;top:358pt">' + k + '<br>' + ed(money(i < 3 ? paid[i] : balance)) + '</div>').join('')
+        : at(413.5, 316.9, 'Continued on next page…')) +
+      at(22.1, 400.9, 'Page ' + (p + 1) + ' of ' + pages) +
+      '</div>';
+  }
+  return html;
+}
+function renderInvoice(rows) { return LAYOUT === 2 ? renderInvoice2(rows) : renderInvoice1(rows); }
 /* =====================================================================
    UI : login, menu bar, tool bar, Main Menu, A/R Invoice window, print preview
    ===================================================================== */
@@ -1231,10 +1367,10 @@ const IC = {
 const svg = k => '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>';
 
 /* ---------- modules: one list feeds the Main Menu and the Modules menu ---------- */
-const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:branches': 'Branch Addresses', 'v:password': 'Change Password' };
+const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:company': 'Company Details', 'v:branches': 'Branch Addresses', 'v:password': 'Change Password' };
 /* which Administration functions exist: the local file imports for itself, the website opens saved periods and only an administrator adds data */
-const canSee = c => c === 'v:periods' ? SITE : c === 'v:import' ? !SITE || isAdmin() : c === 'v:users' ? SITE && isAdmin() : c === 'v:password' ? !SITE : true;
-const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:branches', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
+const canSee = c => c === 'v:periods' ? SITE : c === 'v:import' ? !SITE || isAdmin() : c === 'v:users' ? SITE && isAdmin() : c === 'v:company' ? !SITE || isAdmin() : c === 'v:password' ? !SITE : true;
+const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:company', 'v:branches', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
   ['&Sales - A/R', 'mSales', ['v:invoice', 'v:credit', 'v:list']], ['&Purchasing - A/P', 'mPur', []], ['&Business Partners', 'mBp', []], ['Ba&nking', 'mBank', []], ['&Inventory', 'mInv', []],
   ['&MRP', 'mMrp', [], 1], ['S&ervice', 'mSvc', []], ['&Human Resources', 'mHr', [], 1], ['&Reports', 'mRep', []]];      /* a 4th value: shown in the Modules menu only */
 $('mt-modules').innerHTML = MODULES.filter(m => !m[3]).map(m => '<div class="mod shut"><button class="mh" data-ic="' + m[1] + '">' + m[0].replace('&', '') + '</button>' +
@@ -1257,7 +1393,8 @@ const CMD = {
   'tab:edocs': [() => showTab('edocs'), inInv], 'tab:attach': [() => showTab('attach'), inInv],
   'v:invoice': [() => openView('invoice')], 'v:credit': [() => openView('credit')], 'v:list': [() => openView('list')],
   'v:import': [() => openView('import'), () => canSee('v:import')], 'v:branches': [() => openView('branches')], clear: [() => clearData()],
-  'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')],
+  'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')], 'v:company': [() => openView('company'), () => canSee('v:company')],
+  switchco: [() => switchCompany(), () => SITE],
   'v:password': [() => { if (!SITE) openView('password'); else if (isAdmin()) openView('users'); else say('Your password is set by the administrator.', 'warn'); }],
   mainmenu: [() => { closeView(true); $('mainmenu').hidden = false; }], closewin: [() => closeView(), anyWin],
   front: [() => {}],
@@ -1273,7 +1410,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-cmd]
 const MENUS = [
   ['&File', () => [['&Close', 'closewin'], ['&Save as Draft', 0], '-', ['&Page Setup...', 'pagesetup'], ['P&review...', 'preview', 'preview'], ['Pre&view Layouts...', 0, 'preview'], ['Pr&int...', 'print', 'print', 'Ctrl+P'],
     ['Se&lect Layout and Print...', 0, 'print'], ['Prin&t Sequence...', 0], '-', ['Sen&d', [['&Email...', 0], ['&SMS...', 0], ['&Fax...', 0]]],
-    ['E&xport', [['&PDF', 'pdf', 'pdf'], ['MS-&Excel', 0], ['MS-&Word', 0], ['&Text', 0], ['&XML', 0], ['&Image', 0]]], '-', ['La&unch Application...', 1, 'launch'], '-', ['Loc&k Screen', 'lock', 'lock'], '-', ['Exit', 'exit', '', 'Ctrl+Q']]],
+    ['E&xport', [['&PDF', 'pdf', 'pdf'], ['MS-&Excel', 0], ['MS-&Word', 0], ['&Text', 0], ['&XML', 0], ['&Image', 0]]], '-', ['La&unch Application...', 1, 'launch'], '-', ['C&hoose Company...', 'switchco'], ['Loc&k Screen', 'lock', 'lock'], '-', ['Exit', 'exit', '', 'Ctrl+Q']]],
   ['&Edit', () => [['&Undo', 0, '', 'Ctrl+Z'], ['&Redo', 0, '', 'Ctrl+Shift+Z'], '-', ['&Cut', 0, '', 'Ctrl+X'], ['C&opy', 'copy', '', 'Ctrl+C'], ['Copy &Table', 'copytable'], ['P&aste', 0, '', 'Ctrl+V'], '-', ['&Delete', 0, '', 'Del'], ['S&elect All', 0], '-',
     ['&Hide', 0], ['E&nable', 0], ['D&isable', 0], ['Ali&gn', 0, '', '', 1], '-', ['Restore De&fault', 0], ['Sa&ve', 0], ['Leave UI Edit &Mode', 0], '-', ['Add Ta&b', 0], ['Remove Tab', 0], ['Rename Tab', 0], '-',
     ['Repeat', 0, '', 'Ctrl+F12'], ['Ma&ximize/Restore Grid', 'maxgrid', '', 'Ctrl+F11'], ['Rename', 0], ['Edit', 0], ['Change Path', 0]]],
@@ -1351,6 +1488,8 @@ function showLogin(byLock) {
   $('lgUser').value = L ? L.user : ''; $('lgPw').value = ''; $('lgPw2').value = ''; $('lgMsg').textContent = '';
   $('lgPw2').hidden = $('lgPw2L').hidden = $('lgPw2S').hidden = !setup; $('lgForgot').hidden = setup;
   $('lgPan').hidden = $('lgPanL').hidden = $('lgPanS').hidden = !setup; $('lgPan').value = '';
+  $('lgLayout').hidden = $('lgLayoutL').hidden = $('lgLayoutS').hidden = !setup; $('lgLayout').value = '1';
+  $('lgCode').hidden = $('lgCodeL').hidden = $('lgCodeS').hidden = true; $('lgNew').hidden = true;
   $('lgLock').textContent = byLock === true && L ? APP_NAME + ' is locked.' : '';
   $('lgNote').textContent = setup ? 'Choose a company name, user ID and password. They are saved in this browser on this computer only.'
     : byLock === true ? 'Only ' + L.user + ' can unlock this application.' : 'Enter your password and choose OK.';
@@ -1361,7 +1500,7 @@ function showLogin(byLock) {
 /* the PAN is only used to work out the company GSTIN of a state when the data does not carry it */
 const readPan = () => { const v = $('lgPan').value.trim().toUpperCase(); return !v ? '' : /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v) ? v : null; };
 function enterApp(L) {
-  COMPANY_PAN = L.pan || '';
+  COMPANY_PAN = L.pan || ''; LAYOUT = +L.layout === 2 ? 2 : 1;                /* the company decides the PAN and the invoice layout */
   locked = false; $('shell').classList.remove('locked'); $('login').hidden = true;
   $('capt').textContent = L.company + ' | ' + L.user; $('mmCompany').textContent = L.company; $('mmUser').textContent = L.user;
   document.querySelectorAll('.mm-list .mi').forEach(b => { b.hidden = !canSee(b.dataset.cmd); });
@@ -1380,7 +1519,7 @@ $('lgForm').addEventListener('submit', async e => {
     if (pw.length < 4) return msg('The password needs at least 4 characters.');
     if (pw !== $('lgPw2').value) return msg('The two passwords are not the same.');
     const pan = readPan(); if (pan == null) return msg('The company PAN has 10 characters, for example ABCDE1234F. It can also be left empty.');
-    const salt = newSalt(), N = { company, user, pan, salt, hash: await hashPw(salt, pw) };
+    const salt = newSalt(), N = { company, user, pan, layout: +$('lgLayout').value === 2 ? 2 : 1, salt, hash: await hashPw(salt, pw) };
     setLogin(N); enterApp(N); return;
   }
   if (user.toLowerCase() !== L.user.toLowerCase() || (await hashPw(L.salt, pw)) !== L.hash) { $('lgPw').value = ''; $('lgPw').focus(); return msg('User ID or password is not correct.'); }
@@ -1396,7 +1535,7 @@ $('pwForm').addEventListener('submit', async e => {
   if (!L || (await hashPw(L.salt, a)) !== L.hash) return say('The current password is not correct.', true);
   if (b.length < 4) return say('The new password needs at least 4 characters.', true);
   if (b !== $('pwNew2').value) return say('The two new passwords are not the same.', true);
-  const salt = newSalt(); setLogin({ company: L.company, user: L.user, pan: L.pan || '', salt, hash: await hashPw(salt, b) });
+  const salt = newSalt(); setLogin(Object.assign({}, L, { salt, hash: await hashPw(salt, b) }));
   $('pwOld').value = $('pwNew').value = $('pwNew2').value = ''; closeView(); say('Password changed.', 'good');
 });
 
@@ -1412,6 +1551,7 @@ function openView(name) {
   if (view === 'password') $('pwOld').focus();
   if (view === 'periods') renderPeriods();
   if (view === 'users') renderUsers();
+  if (view === 'company') renderCompany();
   refreshCmds();
 }
 function closeView(keepDocument) {
@@ -1607,7 +1747,7 @@ function applyZoom() {                                                    /* "Wh
   const z = $('pvZoom').value;
   $('out').style.zoom = z === 'fit' ? Math.max(0.3, Math.min(1.5, ($('pvscroll').clientHeight - 30) / (297 * 96 / 25.4 + 28))).toFixed(3) : z;
 }
-function openPreview() { if (!current) return; renderPreview(); $('preview').hidden = false; applyZoom(); $('pvscroll').scrollTop = 0; $('print').focus(); }
+function openPreview() { if (!current) return; $('dup').parentElement.hidden = LAYOUT === 2; renderPreview(); $('preview').hidden = false; applyZoom(); $('pvscroll').scrollTop = 0; $('print').focus(); }
 function closePreview() { $('preview').hidden = true; $('out').innerHTML = ''; }
 $('pvClose').addEventListener('click', closePreview);
 $('print').addEventListener('click', () => window.print());
@@ -1656,6 +1796,58 @@ document.addEventListener('focusout', e => {
   say('Address of branch ' + esc(code) + ' saved.', 'good');
 });
 
+/* ---------- one company per login: reports of another company are refused ---------- */
+function reportPans(srcs) {                                                /* the PANs in the company GSTIN column of GST 3.1 reports */
+  const pans = new Set();
+  for (const s of srcs) { const i = s.isGst && s.byInv ? s.f.companyGstin : null; if (i == null) continue;
+    for (const list of s.byInv.values()) for (const v of list) { const g = keyOf(v[i]); if (/^\d{2}[A-Z]{5}\d{4}[A-Z]/.test(g)) pans.add(g.slice(2, 12)); } }
+  return [...pans];
+}
+function sharedPart(s, gst) {                                              /* how much of a report without a company column is also in the GST 3.1 reports (0 to 1) */
+  let hits = 0, all = 0; for (const g of gst) all += g.byInv.size;
+  for (const ref of s.byInv.keys()) if (gst.some(g => g.byInv.has(ref))) hits++;
+  return hits / (Math.min(s.byInv.size, all) || 1);
+}
+const SHARED_MIN = 0.2;
+function foreignCompany(s) {
+  if (s.isGst) {
+    const pans = reportPans([s]);
+    if (pans.length > 1) return '"' + s.name + '" holds the invoices of more than one company (PAN ' + pans.join(', ') + '). It was not imported.';
+    if (pans.length && COMPANY_PAN && pans[0] !== COMPANY_PAN) return '"' + s.name + '" belongs to another company (PAN ' + pans[0] + '). This company has the PAN ' + COMPANY_PAN + '. It was not imported.';
+    const other = reportPans(DB.sources.filter(x => x !== s));
+    if (pans.length && other.length && other[0] !== pans[0]) return '"' + s.name + '" belongs to another company (PAN ' + pans[0] + ') than the reports that are open (PAN ' + other[0] + '). It was not imported.';
+    return '';
+  }
+  const gst = DB.sources.filter(x => x.isGst && x.byInv);
+  return gst.length && sharedPart(s, gst) < SHARED_MIN ? '"' + s.name + '" does not match the GST 3.1 report that is open: it belongs to another company or another period. It was not imported. (Import the GST 3.1 report of the same period first.)' : '';
+}
+
+/* ---------- company details ---------- */
+const coMsg = (t, cls) => { const m = $('coMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
+function renderCompany() {
+  const L = SITE ? SS.M : getLogin(); if (!L) return;
+  $('coCodeRow').hidden = !SITE; $('coCode').value = SITE ? SS.code : '';
+  $('coName').value = L.company || ''; $('coPan').value = L.pan || ''; $('coLayout').value = +L.layout === 2 ? '2' : '1'; coMsg(''); $('coName').focus();
+}
+$('coForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!canSee('v:company') || (SITE && SS.busy)) return;
+  const L = SITE ? SS.M : getLogin(), company = $('coName').value.trim(), pan = $('coPan').value.trim().toUpperCase(), layout = +$('coLayout').value === 2 ? 2 : 1;
+  if (!L) return;
+  if (!company) return coMsg('Enter the company name.', 'err');
+  if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return coMsg('The company PAN has 10 characters, for example ABCDE1234F. It can also be left empty.', 'err');
+  const open = reportPans(DB.sources);
+  if (pan && open.some(p => p !== pan)) return coMsg('The reports that are open belong to the PAN ' + open[0] + '. Close them before the PAN is changed.', 'err');
+  if (SITE && SS.M.pan && pan !== SS.M.pan && SS.M.packs.length) return coMsg('The PAN cannot be changed while periods of this company are saved.', 'err');
+  L.company = company; L.pan = pan; L.layout = layout;
+  COMPANY_PAN = pan; LAYOUT = layout; $('capt').textContent = company + ' | ' + $('mmUser').textContent; $('mmCompany').textContent = company;
+  if (SITE) publish([await manifestFile()], 'The company details are changed. ' + DATA_HINT); else setLogin(L);
+  coMsg('Company details updated.', 'good');
+});
+function switchCompany() {
+  if (!confirm('Log off and choose another company?\n\nEverything that is open in this window is closed.')) return;
+  leaving = true; location.href = location.pathname;
+}
+
 /* ---------- import ---------- */
 const KIND_NAME = { gst: 'GST 3.1 report', sales: 'SSRS report', br: 'branch address list' };
 function refreshSlots() {
@@ -1682,6 +1874,7 @@ async function importFiles(input) {
       const s = DB.sources[before];
       if (s && s.finish) s.finish();
       if (!s || !(s.rows || s.branches)) throw new Error('"' + file.name + '": no usable rows were found.');
+      const foreign = s.byInv ? foreignCompany(s) : ''; if (foreign) throw new Error(foreign);
       if (s.kind !== input.dataset.kind) moved.push('"' + esc(file.name) + '" is a ' + KIND_NAME[s.kind] + ', so it was added under that heading.');
     } catch (e) { DB.sources.length = before; errors.push(esc(e.message || e)); }
   }
@@ -1749,22 +1942,27 @@ function draggable(win) {
     win.style.left = Math.min(parseFloat(win.style.left), par.width - 90) + 'px'; win.style.top = Math.min(parseFloat(win.style.top), Math.max(0, par.height - 36)) + 'px';
   });
 }
-draggable($('mainmenu')); draggable($('view-password'));
-window.addEventListener('beforeunload', e => { if (DB.sources.some(s => s.byInv)) { e.preventDefault(); e.returnValue = ''; } });
+draggable($('mainmenu')); draggable($('view-password')); draggable($('view-company'));
+let leaving = false;
+window.addEventListener('beforeunload', e => { if (!leaving && DB.sources.some(s => s.byInv)) { e.preventDefault(); e.returnValue = ''; } });
 
 /* =====================================================================
    WEBSITE MODE  —  active when the page is opened from a web server.
-   The server only stores files; every file in its "data" folder is
-   encrypted in the browser before it leaves the administrator's computer:
-     data/users.json    one entry per user: the data key, locked with that user's password
-     data/manifest.bin  company name, branch addresses and the list of periods (encrypted)
-     data/p-….bin       one period: the rows of the imported reports (compressed, encrypted)
-   Nothing is readable without the password of a user.
+   The server only stores files. Every company on the website has a short
+   company code and its own files, all encrypted in the browser before they
+   leave the administrator's computer (CODE is the company code):
+     data/CODE.users.json    one entry per user: the data key of the company, locked with that user's password
+     data/CODE.manifest.bin  company name, PAN, invoice layout, branch addresses and the list of periods (encrypted)
+     data/CODE.p-….bin       one period: the rows of the imported reports (compressed, encrypted)
+   Each company has its own data key, so the users of one company cannot open the files of another,
+   and one browser window works with one company only.
    ===================================================================== */
 /* Where the encrypted files are: a folder beside this page ("data/"), or the full address of a folder in a storage bucket,
    for example "https://my-bucket.storage.googleapis.com/data/". It must end with "/". */
 const DATA_URL = 'data/';
-const SS = { U: undefined, M: null, K: null, raw: null, me: null, dir: [], busy: false };
+const SS = { code: '', ucode: '', setup: false, U: null, M: null, K: null, raw: null, me: null, dir: [], busy: false };
+const codeOf = s => String(s == null ? '' : s).trim().toLowerCase(), CODE_OK = /^[a-z0-9][a-z0-9-]{1,19}$/;
+const fileOf = (name, code) => (code || SS.code) + '.' + name;            /* every file of a company starts with its code */
 function isAdmin() { return !!(SS.me && SS.me.role === 'admin'); }
 if (SITE) document.body.classList.add('site');
 const te = new TextEncoder(), td = new TextDecoder();
@@ -1815,7 +2013,7 @@ async function unseal(key, rd, onPlain, onBytes) {
     if (!ct) throw new Error('The file is incomplete.');
     let pt;
     try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: frameIv(base, i), additionalData: new Uint8Array([last]) }, key, ct)); }
-    catch (e) { throw new Error('The file could not be decrypted: it is damaged or belongs to another website.'); }
+    catch (e) { throw new Error('The file could not be decrypted: it is damaged or belongs to another company.'); }
     await onPlain(pt);
     if (last) return;
   }
@@ -1844,12 +2042,12 @@ async function putUser(id, pw, role) {
 }
 async function usersFile() {
   SS.U.d = b64(new Uint8Array(await (await sealJson(SS.K, SS.dir)).arrayBuffer()));
-  return { name: 'users.json', blob: new Blob([JSON.stringify(SS.U)], { type: 'application/json' }) };
+  return { name: fileOf('users.json'), blob: new Blob([JSON.stringify(SS.U)], { type: 'application/json' }) };
 }
-const manifestFile = async () => ({ name: 'manifest.bin', blob: await sealJson(SS.K, SS.M) });
-async function getData(name) {                                            /* always the newest copy of a file that can change */
-  const r = await fetch(DATA_URL + name + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
-  return r && r.ok ? r : fetch(DATA_URL + name, { cache: 'no-store' });
+const manifestFile = async () => ({ name: fileOf('manifest.bin'), blob: await sealJson(SS.K, SS.M) });
+async function getData(name, code) {                                      /* always the newest copy of a file that can change */
+  const url = DATA_URL + fileOf(name, code), r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
+  return r && r.ok ? r : fetch(url, { cache: 'no-store' });
 }
 
 /* ---------- files the administrator places on the web server ---------- */
@@ -1865,41 +2063,45 @@ $('pubOk').addEventListener('click', () => { $('pub').hidden = true; });
 const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 const DATA_HINT = 'Place the saved file(s) in the <b>data</b> folder of the website, replacing a file of the same name. Until then the website keeps working with its previous files.';
 
-/* ---------- login ---------- */
-async function siteLogin(byLock) {
-  const lock = byLock === true && !!SS.me, msg = t => { $('lgMsg').textContent = t; };
+/* ---------- login: company code, user ID, password ---------- */
+async function siteLogin() {
+  const lock = !!SS.me, setup = SS.setup && !lock, msg = t => { $('lgMsg').textContent = t; };
   locked = true; $('shell').classList.add('locked'); $('preview').hidden = true; $('modal').hidden = true; closeMenus(); $('login').hidden = false; say(''); $('sbhelp').textContent = '';
   $('lgForgot').hidden = true; $('lgPw').value = ''; $('lgPw2').value = ''; msg(''); $('lgLock').textContent = lock ? APP_NAME + ' is locked.' : '';
   refreshCmds(); document.title = APP_NAME;
   if (!window.isSecureContext || !crypto.subtle) { $('lgSub').textContent = ''; $('lgNote').textContent = ''; $('lgOk').disabled = true; return msg('Open this website with an address that starts with https://'); }
-  if (SS.U === undefined) {
-    $('lgSub').textContent = 'Connecting…'; $('lgNote').textContent = ''; $('lgOk').disabled = true;
-    try {
-      const r = await getData('users.json');
-      if (r.ok) { const u = await r.json(); if (!u || !Array.isArray(u.users)) throw new Error('format'); SS.U = u; }
-      else if (r.status === 404 || r.status === 403) SS.U = null; else throw new Error('status ' + r.status);
-    } catch (e) { $('lgSub').textContent = ''; $('lgOk').disabled = false; return msg('The website data cannot be reached. Check the connection and choose OK to try again.'); }
-    $('lgOk').disabled = false;
-  }
-  const setup = SS.U === null;
-  $('lgSub').textContent = setup ? 'First-time set-up of this website.' : lock ? '' : 'Sales invoice printing.';
-  for (const id of ['lgCompany', 'lgCompanyL', 'lgCompanyS', 'lgPan', 'lgPanL', 'lgPanS']) $(id).hidden = !setup;
-  $('lgPan').value = '';
-  $('lgCompany').readOnly = false; if (!setup) $('lgCompany').value = '';
-  $('lgUser').value = lock ? SS.me.id : ''; $('lgUser').readOnly = lock;
-  $('lgPw2').hidden = $('lgPw2L').hidden = $('lgPw2S').hidden = !setup;
-  $('lgNote').textContent = setup ? 'Choose the company name and the login of the administrator. The password needs at least ' + MIN_PW + ' characters and cannot be recovered if it is lost.'
-    : lock ? 'Only ' + SS.me.id + ' can unlock this application.' : 'Enter your user ID and password and choose OK.';
+  $('lgSub').textContent = setup ? 'Set-up of a new company on this website.' : lock ? '' : 'Sales invoice printing.';
+  for (const id of ['lgCompany', 'lgCompanyL', 'lgCompanyS', 'lgPan', 'lgPanL', 'lgPanS', 'lgLayout', 'lgLayoutL', 'lgLayoutS', 'lgPw2', 'lgPw2L', 'lgPw2S']) $(id).hidden = !setup;
+  for (const id of ['lgCode', 'lgCodeL', 'lgCodeS']) $(id).hidden = false;
+  if (!setup) { $('lgCompany').value = ''; $('lgPan').value = ''; $('lgLayout').value = '1'; }
+  $('lgCompany').readOnly = false;
+  let asked = ''; try { asked = codeOf(new URLSearchParams(location.search).get('c')); } catch (e) {}
+  $('lgCode').value = SS.code || (CODE_OK.test(asked) ? asked : ''); $('lgCode').readOnly = lock || setup;
+  $('lgUser').value = lock ? SS.me.id : setup ? $('lgUser').value : ''; $('lgUser').readOnly = lock;
+  $('lgNew').hidden = !setup; $('lgNew').textContent = 'Back to the login';
+  $('lgNote').textContent = setup ? 'Choose the company name, its invoice layout and the login of the administrator. The password needs at least ' + MIN_PW + ' characters and cannot be recovered if it is lost.'
+    : lock ? 'Only ' + SS.me.id + ' can unlock this application.' : 'Enter the company code, your user ID and password and choose OK.';
   if (!lock) $('capt').textContent = '';
-  (setup ? $('lgCompany') : lock ? $('lgPw') : $('lgUser')).focus();
+  (setup ? $('lgCompany') : lock ? $('lgPw') : $('lgCode').value ? $('lgUser') : $('lgCode')).focus();
 }
+$('lgNew').addEventListener('click', () => {
+  if (!SITE || SS.me || SS.busy) return;
+  if (!SS.setup) { const code = codeOf($('lgCode').value); if (!CODE_OK.test(code)) return; SS.code = code; }
+  SS.setup = !SS.setup; siteLogin();
+});
 async function siteSubmit() {
   const user = $('lgUser').value.trim(), pw = $('lgPw').value, msg = t => { $('lgMsg').textContent = t; };
-  if (SS.busy) return;
-  if (SS.U === undefined) return siteLogin();
+  const wrong = t => { $('lgPw').value = ''; $('lgPw').focus(); msg(t); };
+  if (SS.busy || !window.isSecureContext || !crypto.subtle) return;
   SS.busy = true; $('lgOk').disabled = true;
   try {
-    if (SS.U === null) {                                                  /* first-time set-up: a new data key and the administrator */
+    if (SS.me) {                                                          /* unlock: the company and the user of this window stay the same */
+      const e = SS.U.users.find(x => x.t === SS.me.tag), d = e && pw && await openEntry(e, pw);
+      return d ? siteEnter() : wrong('The password is not correct.');
+    }
+    const code = codeOf($('lgCode').value);
+    if (!CODE_OK.test(code)) { $('lgCode').focus(); return msg('Enter the company code: 2 to 20 letters or digits.'); }
+    if (SS.setup) {                                                       /* a new company: its own data key and its administrator */
       const company = $('lgCompany').value.trim();
       if (!company) return msg('Enter the company name.');
       if (!user) return msg('Enter a user ID.');
@@ -1907,27 +2109,39 @@ async function siteSubmit() {
       if (pw !== $('lgPw2').value) return msg('The two passwords are not the same.');
       const pan = readPan(); if (pan == null) return msg('The company PAN has 10 characters, for example ABCDE1234F. It can also be left empty.');
       msg('Preparing…');
-      SS.raw = rnd(32); SS.K = await aes(SS.raw); SS.dir = [];
-      SS.U = { v: 1, salt: b64(rnd(16)), iter: KDF_ITER, users: [] }; SS.M = { v: 1, company, pan, packs: [], br: JSON.parse(JSON.stringify(BR)) };
-      await putUser(user, pw, 'admin'); SS.me = { id: user, role: 'admin', tag: await userTag(user) };
+      const there = await getData('users.json', code).catch(() => null);
+      if (there && there.ok) { SS.setup = false; await siteLogin(); return msg('A company with the code "' + code + '" already exists on this website.'); }
+      SS.code = SS.ucode = code; SS.raw = rnd(32); SS.K = await aes(SS.raw); SS.dir = [];
+      SS.U = { v: 1, c: code, salt: b64(rnd(16)), iter: KDF_ITER, users: [] };
+      SS.M = { v: 1, code, company, pan, layout: +$('lgLayout').value === 2 ? 2 : 1, packs: [], br: {} };
+      await putUser(user, pw, 'admin'); SS.me = { id: user, role: 'admin', tag: await userTag(user) }; SS.setup = false;
+      for (const k in BR) delete BR[k];
       siteEnter();
-      publish([await usersFile(), await manifestFile()], '<b>The website is prepared.</b> Two files are being saved to this computer. Place both files in the <b>data</b> folder of the website (create the folder if it does not exist yet). ' +
-        'Only then can users log in; if this page is reloaded before that, the set-up starts again.');
+      publish([await usersFile(), await manifestFile()], '<b>The company is prepared.</b> Two files are being saved to this computer: <b>' + esc(fileOf('users.json')) + '</b> and <b>' + esc(fileOf('manifest.bin')) +
+        '</b>. Place both files in the <b>data</b> folder of the website (create the folder if it does not exist yet). Only then can the users of this company log in; if this page is reloaded before that, the set-up starts again.');
       return;
     }
     if (!user || !pw) return msg('Enter your user ID and password.');
+    if (!SS.U || SS.ucode !== code) {                                     /* the users of this company */
+      msg('Connecting…'); $('lgNew').hidden = true; SS.U = null; SS.ucode = '';
+      const r = await getData('users.json', code).catch(() => null);
+      if (!r || !(r.ok || r.status === 404 || r.status === 403)) return msg('The website data cannot be reached. Check the connection and choose OK to try again.');
+      if (!r.ok) { $('lgNew').textContent = 'Set up this company'; $('lgNew').hidden = false; return msg('No company with the code "' + code + '" is on this website.'); }
+      const u = await r.json().catch(() => null);
+      if (!u || !Array.isArray(u.users) || u.c !== code) return msg('The data of this company is damaged. Ask the administrator.');
+      SS.U = u; SS.ucode = code;
+    }
     msg('Checking…');
     const tag = await userTag(user), e = SS.U.users.find(x => x.t === tag), d = e && await openEntry(e, pw);
-    if (!d || (SS.me && locked && $('lgUser').readOnly && tag !== SS.me.tag)) { $('lgPw').value = ''; $('lgPw').focus(); return msg('User ID or password is not correct.'); }
-    if (!SS.M || !SS.me || SS.me.tag !== tag) {                           /* a new session (unlocking keeps what is already open) */
-      const key = await aes(unb64(d.k)), r = await getData('manifest.bin');
-      if (!r.ok) return msg('The website data is incomplete. Ask the administrator.');
-      const M = await openJson(key, await r.blob());
-      SS.K = key; SS.raw = d.role === 'admin' ? unb64(d.k) : null; SS.M = M; SS.me = { id: d.id, role: d.role, tag };
-      SS.dir = [];
-      if (isAdmin()) try { SS.dir = SS.U.d ? await openJson(key, new Blob([unb64(SS.U.d)])) : []; } catch (x) { SS.dir = [{ id: d.id, role: d.role }]; }
-      Object.assign(BR, M.br || {});
-    }
+    if (!d) return wrong('User ID or password is not correct.');
+    const key = await aes(unb64(d.k)), r = await getData('manifest.bin', code).catch(() => null);
+    if (!r || !r.ok) return msg('The data of this company is incomplete. Ask the administrator.');
+    let M = null; try { M = await openJson(key, await r.blob()); } catch (x) {}
+    if (!M || M.code !== code || !Array.isArray(M.packs)) return msg('The data of this company is damaged or belongs to another company. Ask the administrator.');
+    SS.code = code; SS.K = key; SS.raw = d.role === 'admin' ? unb64(d.k) : null; SS.M = M; SS.me = { id: d.id, role: d.role, tag };
+    SS.dir = [];
+    if (isAdmin()) try { SS.dir = SS.U.d ? await openJson(key, new Blob([unb64(SS.U.d)])) : []; } catch (x) { SS.dir = [{ id: d.id, role: d.role }]; }
+    for (const k in BR) delete BR[k]; Object.assign(BR, M.br || {});
     siteEnter();
   } catch (x) { msg('The login could not be completed: ' + (x.message || x)); }
   finally { SS.busy = false; $('lgOk').disabled = false; if (view === 'periods') renderPeriods(); }
@@ -1935,7 +2149,7 @@ async function siteSubmit() {
 function siteEnter() {
   document.body.classList.toggle('admin', isAdmin());
   $('lgMsg').textContent = '';
-  enterApp({ company: SS.M.company, user: SS.me.id, pan: SS.M.pan || '' });
+  enterApp({ company: SS.M.company, user: SS.me.id, pan: SS.M.pan || '', layout: SS.M.layout });
   if (!view && SS.M.packs.length && !DB.sources.some(s => s.byInv)) openView('periods');
 }
 
@@ -1968,6 +2182,7 @@ async function openPeriod() {
   bar.style.width = '0'; SS.busy = false; refreshSlots(); renderPeriods(); refreshCmds();
 }
 async function loadPack(p, progress) {
+  if (p.file.indexOf(SS.code + '.') !== 0) throw new Error('this period belongs to another company.');
   const res = await fetch(DATA_URL + p.file);
   if (!res.ok) throw new Error('the data of this period is not on the website (' + res.status + ').');
   const total = +res.headers.get('content-length') || p.bytes || 1; let got = 0;
@@ -2008,6 +2223,14 @@ $('pkSave').addEventListener('click', async () => {
   if (!srcs.length) return tell('Import the reports of the period first.', 'err');
   if (!label) { $('pkName').focus(); return tell('Enter a name for the period, for example "TN April 2022".', 'err'); }
   if (SS.M.packs.some(p => p.label.toLowerCase() === label.toLowerCase())) return tell('A period with this name already exists.', 'err');
+  const pans = reportPans(srcs), gst = DB.sources.filter(x => x.isGst && x.byInv);      /* only reports of this company are saved */
+  if (pans.length > 1) return tell('The GST 3.1 reports hold more than one company (PAN ' + pans.join(', ') + '). Nothing was saved.', 'err');
+  if (pans.length && SS.M.pan && pans[0] !== SS.M.pan) return tell('These reports belong to another company (PAN ' + pans[0] + '). This company has the PAN ' + SS.M.pan + '. Nothing was saved.', 'err');
+  for (const s of srcs) if (!s.isGst) {
+    if (!gst.length) return tell('Import the GST 3.1 report of the same period as well (or open its period): it shows that "' + s.name + '" belongs to this company. Nothing was saved.', 'err');
+    if (sharedPart(s, gst) < SHARED_MIN) return tell('"' + s.name + '" does not match the GST 3.1 report: it belongs to another company or another period. Nothing was saved.', 'err');
+  }
+  if (pans.length && !SS.M.pan) { SS.M.pan = COMPANY_PAN = pans[0]; }       /* from now on this company accepts this PAN only */
   SS.busy = true; $('pkSave').disabled = true;
   const bar = $('progress'), total = srcs.reduce((a, s) => a + s.rows, 0) || 1;
   try {
@@ -2021,7 +2244,7 @@ $('pkSave').addEventListener('click', async () => {
     }
     await flush(); await w.close(); await pump;
     $('status').textContent = 'Encrypting ' + label + '…'; await pause();
-    const blob = await seal(SS.K, new Uint8Array(await new Blob(chunks).arrayBuffer())), file = 'p-' + hex(rnd(8)) + '.bin';
+    const blob = await seal(SS.K, new Uint8Array(await new Blob(chunks).arrayBuffer())), file = fileOf('p-' + hex(rnd(8)) + '.bin');
     SS.M.packs.push({ file, label, docs: refs.size, rows: done, bytes: blob.size, at: Date.now() });
     srcs.forEach(s => { s.pack = file; });
     $('pkName').value = ''; tell('The period ' + label + ' is saved.', 'good');

@@ -9,12 +9,22 @@ A single-page web application for displaying and printing sales invoices.
 - Where that folder is, is set by `DATA_URL` in `index.html`: a folder beside the page (`data/`) or the
   full address of a folder in a storage bucket.
 
+## Companies
+
+The website can hold several companies. Each company has a short **company code** (typed at login, or given in the
+address as `?c=CODE`), its own users, its own data key and its own invoice layout. The users of one company cannot open
+the files of another, one browser window works with one company only, and reports whose company PAN differs from the
+company's own are refused.
+
 ## Files in the data folder
+
+Every file name starts with the company code (`CODE`).
 
 | File | Content |
 |---|---|
-| `users.json` | One entry per user: the data key, locked with that user's password |
-| `manifest.bin` | Company name, branch addresses and the list of periods (encrypted) |
-| `p-….bin` | One period of imported data (compressed and encrypted) |
+| `CODE.users.json` | One entry per user: the data key of the company, locked with that user's password |
+| `CODE.manifest.bin` | Company name, PAN, invoice layout, branch addresses and the list of periods (encrypted) |
+| `CODE.p-….bin` | One period of imported data (compressed and encrypted) |
 
-The first visit to a site without `users.json` starts the set-up, which creates the first two files.
+Logging in with a company code that does not exist yet offers the set-up of a new company, which creates the first two
+files.
