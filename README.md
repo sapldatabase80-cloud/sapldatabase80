@@ -1,6 +1,6 @@
 # sapldatabase80
 
-A single-page web application for displaying and printing sales invoices.
+A single-page web application.
 
 - `index.html` is the whole program. GitHub Pages publishes it from the `main` branch.
 - The program contains no business data. All data is encrypted before it is stored (AES-256-GCM, keys derived from

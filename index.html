@@ -181,6 +181,7 @@
   .lgpic { width: 214px; height: 330px; }
   .lgmark { display: block; height: 58px; margin: 6px 0 10px; }
   .lgsub { margin-bottom: 9px; line-height: 1.4; }
+  .lgsub:empty { margin: 0; }
   .lgf { display: grid; grid-template-columns: 162px 14px 236px; align-items: center; row-gap: 5px; }
   .lgf label { height: 21px; line-height: 20px; border-bottom: 1px solid #d4d4d4; }
   .lgf em { height: 21px; border-bottom: 1px solid #d4d4d4; color: #e02b20; font-style: normal; text-align: center; }
@@ -1438,7 +1439,7 @@ const CMD = {
   'v:password': [() => { if (canSee('v:password')) openView('password'); else say('Your password is set by the administrator.', 'warn'); }],
   mainmenu: [() => { closeView(true); $('mainmenu').hidden = false; }], closewin: [() => closeView(), anyWin],
   front: [() => {}],
-  about: [() => alert('Sales invoice display and printing.')]
+  about: [() => {}]
 };
 function run(c) { const d = CMD[c]; closeMenus(); if (!d || locked || (d[1] && !d[1]())) return; d[0](); }
 function refreshCmds() { document.querySelectorAll('[data-cmd]').forEach(b => { const d = CMD[b.dataset.cmd]; b.disabled = locked || !!(d && d[1] && !d[1]()); }); document.querySelectorAll('.mb').forEach(b => { b.disabled = locked; }); }
@@ -1469,7 +1470,7 @@ const MENUS = [
   ['&Window', () => [['&Cascade', 1], ['C&lose All', 'closewin'], ['Cl&ose All But This', 0], '-', ['Colo&r', 1, '', '', 1], '-', ['&Main Menu', 'mainmenu', $('mainmenu').hidden || view ? 'box' : 'tick', 'Ctrl+0'],
     ['&Show/Hide All Widgets', 0], ['&Auto Arrange All Widgets', 0], ['M&essages/Alerts Overview', 1, 'mail'], ['Cale&ndar', 1, 'cal'], ['S&ystem Messages Log', 1], ['Selec&t Default Branch', 0], ['My &Personal Settings', 'v:password', 'person']]
     .concat(view ? ['-', [document.querySelector('#view-' + view + ' .wt span').textContent, 'front', '', 'Ctrl+1']] : [])],
-  ['&Help', () => [['&Documentation', 1, '', '', 1], ['&Welcome Screen...', 1], ['Links', 1, '', '', 1], '-', ['&Support Desk', 1, '', '', 1], '-', ['&About', 'about']]]
+  ['&Help', () => [['&Documentation', 1, '', '', 1], ['&Welcome Screen...', 1], ['Links', 1, '', '', 1], '-', ['&Support Desk', 1, '', '', 1]]]
 ];
 const mn = t => esc(t).replace(/&amp;(.)/, '<u>$1</u>');
 $('menus').innerHTML = MENUS.map((m, i) => '<button class="mb" data-menu="' + i + '">' + mn(m[0]) + '</button>').join('');
@@ -1523,7 +1524,7 @@ function showLogin(byLock) {
   if (SITE) return siteLogin(byLock);
   const L = getLogin(), setup = !L;
   locked = true; $('shell').classList.add('locked'); $('preview').hidden = true; $('modal').hidden = true; closeMenus(); $('login').hidden = false; say(''); $('sbhelp').textContent = '';
-  $('lgSub').textContent = setup ? 'First-time set-up: create the login for this computer.' : 'Sales invoice printing for ' + L.company + '.';
+  $('lgSub').textContent = setup ? 'First-time set-up: create the login for this computer.' : '';
   $('lgCompany').value = L ? L.company : ''; $('lgCompany').readOnly = !setup;
   $('lgUser').value = L ? L.user : ''; $('lgPw').value = ''; $('lgPw2').value = ''; $('lgMsg').textContent = '';
   $('lgPw2').hidden = $('lgPw2L').hidden = $('lgPw2S').hidden = !setup; $('lgForgot').hidden = setup;
@@ -2195,7 +2196,7 @@ async function siteLogin() {
   if (lock) { lgShow(['lgUser', 'lgPw']); $('lgSub').textContent = ''; $('lgUser').value = SS.me.id; note('Only ' + SS.me.id + ' can unlock this application.'); return $('lgPw').focus(); }
   $('capt').textContent = '';
   if (!CONSOLE) {                                                         /* a user of a company */
-    lgShow(['lgCode', 'lgUser', 'lgPw']); $('lgSub').textContent = 'Sales invoice printing.';
+    lgShow(['lgCode', 'lgUser', 'lgPw']); $('lgSub').textContent = '';
     let asked = ''; try { asked = codeOf(new URLSearchParams(location.search).get('c')); } catch (e) {}
     if (!$('lgCode').value && CODE_OK.test(asked)) $('lgCode').value = asked;
     note('Enter the company code, your user ID and password and choose OK.');
