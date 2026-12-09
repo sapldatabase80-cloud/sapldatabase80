@@ -2321,8 +2321,7 @@ function siteEnter() {
   $('lgMsg').textContent = '';
   enterApp({ company: SS.M.company, user: SS.me.id, pan: SS.M.pan || '', layout: SS.M.layout });
   sortPacks(); SS.M.packs.forEach(p => { if (p.v === 2) packIndex(p).catch(() => {}); });      /* the small index of every period, ready for the first search */
-  if (!view && SS.M.packs.length && !DB.sources.some(s => s.byInv)) openView(SS.M.packs.every(p => p.v === 2) ? 'invoice' : 'periods');
-}
+}                                                                         /* every login starts at the Main Menu: no window is opened for the user */
 async function sitePassword() {                                           /* the Ultra Administrator changes its own password */
   const a = $('pwOld').value, b = $('pwNew').value;
   if (!isAdmin() || SS.busy) return;
