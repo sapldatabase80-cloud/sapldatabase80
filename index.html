@@ -218,6 +218,7 @@
   #pubList a { display: block; padding: 5px 8px; margin: 3px 0; background: #fff; border: 1px solid #c6c6c6; color: #1a4f9c; text-decoration: none; }
   #pubList a:hover { background: #fff3c4; }
   body.site:not(.admin) #brBody td[data-br] { pointer-events: none; }
+  body.site:not(.admin) .admcol { display: none; }
 
   /* ---------- invoice page (A4) ---------- */
   .page { position: relative; width: 210mm; height: 297mm; margin: 14px auto; background: #fff; color: #000;
@@ -506,13 +507,13 @@
       <div class="wt"><span>Posting Periods</span><span class="wb"><button data-cmd="mainmenu" title="Minimize">&#8211;</button><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
       <div class="wbody">
         <div class="flt"><span class="hint" id="pdCount"></span></div>
-        <div class="listbox"><table class="sg"><thead><tr><th class="rn">#</th><th>Period</th><th style="width:130px">Documents</th><th style="width:110px">Size</th><th style="width:150px">Added</th><th style="width:130px">Status</th></tr></thead><tbody id="pdBody"></tbody></table></div>
+        <div class="listbox"><table class="sg"><thead><tr><th class="rn">#</th><th>Period</th><th style="width:130px">Documents</th><th style="width:110px" class="admcol">Size</th><th style="width:150px">Added</th><th style="width:130px">Status</th></tr></thead><tbody id="pdBody"></tbody></table></div>
         <div class="impbar"><div id="pdBar"></div></div><div id="pdMsg" class="pmsg"></div>
         <div class="btnrow"><span><button class="sbtn def" id="pdLoad">Open Period</button><button class="sbtn" data-cmd="v:invoice">A/R Invoice</button><button class="sbtn" data-cmd="closewin">Cancel</button></span><span><button class="sbtn admin-site" id="pdRemove">Remove Period</button></span></div>
       </div>
     </section>
 
-    <!-- ===================== USERS (website, administrator) ===================== -->
+    <!-- ===================== USERS (website, Ultra Administrator) ===================== -->
     <section class="view" id="view-users" hidden>
       <div class="wt"><span>Users - Setup</span><span class="wb"><button data-cmd="mainmenu" title="Minimize">&#8211;</button><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
       <div class="wbody">
@@ -522,8 +523,7 @@
             <div class="row"><label for="usId">User ID</label><input class="in" id="usId" maxlength="30"></div>
             <div class="row"><label for="usPw">Password</label><input class="in" id="usPw" type="password" autocomplete="new-password"></div>
             <div class="row"><label for="usPw2">Confirm</label><input class="in" id="usPw2" type="password" autocomplete="new-password"></div>
-            <div class="row"><label for="usRole">Type</label><select class="in" id="usRole"><option value="user">User</option><option value="admin">Administrator</option></select></div>
-            <div class="hint" style="margin:8px 0 10px; line-height:1.6">A password needs at least 10 characters. To change a password, enter the same User ID with the new password.</div>
+            <div class="hint" style="margin:8px 0 10px; line-height:1.6">These users can open the periods of this company and display and print its invoices. They cannot add or change anything. A password needs at least 10 characters. To change a password, enter the same User ID with the new password.</div>
             <div><button class="sbtn def" type="submit">Add / Update</button> <button class="sbtn" type="button" id="usRemove">Remove</button></div>
           </form>
         </div>
@@ -584,18 +584,19 @@
             <img class="lgmark" src="data:image/png;base64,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" alt="MAP Business Five">
             <div class="lgsub" id="lgSub"></div>
             <div class="lgf">
+              <label for="lgPick" id="lgPickL">Company</label><em id="lgPickS">*</em><select class="in" id="lgPick"></select>
               <label for="lgCode" id="lgCodeL">Company Code</label><em id="lgCodeS">*</em><input class="in" id="lgCode" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false">
               <label for="lgCompany" id="lgCompanyL">Company Name</label><em id="lgCompanyS"></em><input class="in" id="lgCompany" maxlength="60">
               <label for="lgPan" id="lgPanL">Company PAN</label><em id="lgPanS"></em><input class="in" id="lgPan" maxlength="10" autocomplete="off">
               <label for="lgLayout" id="lgLayoutL">Invoice Layout</label><em id="lgLayoutS"></em><select class="in" id="lgLayout"><option value="1">Layout 1 - full page</option><option value="2">Layout 2 - half page</option></select>
-              <label for="lgUser">User ID</label><em>*</em><input class="in" id="lgUser" maxlength="30">
-              <label for="lgPw">Password:</label><em>*</em><input class="in" id="lgPw" type="password">
+              <label for="lgUser" id="lgUserL">User ID</label><em id="lgUserS">*</em><input class="in" id="lgUser" maxlength="30">
+              <label for="lgPw" id="lgPwL">Password:</label><em id="lgPwS">*</em><input class="in" id="lgPw" type="password">
               <label for="lgPw2" id="lgPw2L">Confirm Password:</label><em id="lgPw2S">*</em><input class="in" id="lgPw2" type="password">
             </div>
             <div class="lgtxt"><b id="lgLock"></b><div id="lgNote"></div><div id="lgMsg"></div></div>
           </div>
         </div>
-        <div class="lgbtn"><button type="button" class="link" id="lgNew" hidden>Set up this company</button><button type="button" class="link" id="lgForgot">Forgot password</button><button class="sbtn def" id="lgOk" type="submit">OK</button><button class="sbtn" id="lgExit" type="button">Exit</button></div>
+        <div class="lgbtn"><button type="button" class="link" id="lgForgot">Forgot password</button><button class="sbtn def" id="lgOk" type="submit">OK</button><button class="sbtn" id="lgExit" type="button">Exit</button></div>
       </form>
     </div>
   </div>
@@ -626,7 +627,7 @@
 <!-- ===================== FILES FOR THE WEBSITE ===================== -->
 <div id="pub" hidden>
   <div class="mdwin" style="width:min(600px,96vw)">
-    <div class="wt"><span>Website Files</span></div>
+    <div class="wt"><span>Files for the Data Folder</span></div>
     <div class="wbody">
       <div id="pubText" style="line-height:1.6; margin-bottom:8px"></div>
       <div id="pubList"></div>
@@ -1409,8 +1410,8 @@ const svg = k => '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>';
 
 /* ---------- modules: one list feeds the Main Menu and the Modules menu ---------- */
 const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:company': 'Company Details', 'v:branches': 'Branch Addresses', 'v:password': 'Change Password' };
-/* which Administration functions exist: the local file imports for itself, the website opens saved periods and only an administrator adds data */
-const canSee = c => c === 'v:periods' ? SITE : c === 'v:import' ? !SITE || isAdmin() : c === 'v:users' ? SITE && isAdmin() : c === 'v:company' ? !SITE || isAdmin() : c === 'v:password' ? !SITE : true;
+/* which Administration functions exist: the local file imports for itself; on the website only the Ultra Administrator adds or changes anything */
+const canSee = c => c === 'v:periods' ? SITE : c === 'v:users' ? SITE && isAdmin() : /^v:(import|company|branches|password)$/.test(c) ? !SITE || isAdmin() : true;
 const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:company', 'v:branches', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
   ['&Sales - A/R', 'mSales', ['v:invoice', 'v:credit', 'v:list']], ['&Purchasing - A/P', 'mPur', []], ['&Business Partners', 'mBp', []], ['Ba&nking', 'mBank', []], ['&Inventory', 'mInv', []],
   ['&MRP', 'mMrp', [], 1], ['S&ervice', 'mSvc', []], ['&Human Resources', 'mHr', [], 1], ['&Reports', 'mRep', []]];      /* a 4th value: shown in the Modules menu only */
@@ -1433,10 +1434,10 @@ const CMD = {
   'tab:contents': [() => showTab('contents'), inInv], 'tab:logistics': [() => showTab('logistics'), inInv], 'tab:tax': [() => showTab('tax'), inInv],
   'tab:edocs': [() => showTab('edocs'), inInv], 'tab:attach': [() => showTab('attach'), inInv],
   'v:invoice': [() => openView('invoice')], 'v:credit': [() => openView('credit')], 'v:list': [() => openView('list')],
-  'v:import': [() => openView('import'), () => canSee('v:import')], 'v:branches': [() => openView('branches')], clear: [() => clearData()],
+  'v:import': [() => openView('import'), () => canSee('v:import')], 'v:branches': [() => openView('branches'), () => canSee('v:branches')], clear: [() => clearData(), () => canSee('v:import')],
   'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')], 'v:company': [() => openView('company'), () => canSee('v:company')],
   switchco: [() => switchCompany(), () => SITE],
-  'v:password': [() => { if (!SITE) openView('password'); else if (isAdmin()) openView('users'); else say('Your password is set by the administrator.', 'warn'); }],
+  'v:password': [() => { if (canSee('v:password')) openView('password'); else say('Your password is set by the administrator.', 'warn'); }],
   mainmenu: [() => { closeView(true); $('mainmenu').hidden = false; }], closewin: [() => closeView(), anyWin],
   front: [() => {}],
   about: [() => alert(APP_NAME + '\n\nSales invoice display and printing.')]
@@ -1530,7 +1531,7 @@ function showLogin(byLock) {
   $('lgPw2').hidden = $('lgPw2L').hidden = $('lgPw2S').hidden = !setup; $('lgForgot').hidden = setup;
   $('lgPan').hidden = $('lgPanL').hidden = $('lgPanS').hidden = !setup; $('lgPan').value = '';
   $('lgLayout').hidden = $('lgLayoutL').hidden = $('lgLayoutS').hidden = !setup; $('lgLayout').value = '1';
-  $('lgCode').hidden = $('lgCodeL').hidden = $('lgCodeS').hidden = true; $('lgNew').hidden = true;
+  $('lgCode').hidden = $('lgCodeL').hidden = $('lgCodeS').hidden = true; $('lgPick').hidden = $('lgPickL').hidden = $('lgPickS').hidden = true;
   $('lgLock').textContent = byLock === true && L ? APP_NAME + ' is locked.' : '';
   $('lgNote').textContent = setup ? 'Choose a company name, user ID and password. They are saved in this browser on this computer only.'
     : byLock === true ? 'Only ' + L.user + ' can unlock this application.' : 'Enter your password and choose OK.';
@@ -1572,6 +1573,7 @@ $('lgForgot').addEventListener('click', () => {
 });
 $('pwForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (SITE) return sitePassword();
   const L = getLogin(), a = $('pwOld').value, b = $('pwNew').value;
   if (!L || (await hashPw(L.salt, a)) !== L.hash) return say('The current password is not correct.', true);
   if (b.length < 4) return say('The new password needs at least 4 characters.', true);
@@ -1889,12 +1891,12 @@ $('coForm').addEventListener('submit', async e => {
   if (SITE && SS.M.pan && pan !== SS.M.pan && SS.M.packs.length) return coMsg('The PAN cannot be changed while periods of this company are saved.', 'err');
   L.company = company; L.pan = pan; L.layout = layout;
   COMPANY_PAN = pan; LAYOUT = layout; $('capt').textContent = company + ' | ' + $('mmUser').textContent; $('mmCompany').textContent = company;
-  if (SITE) publish([await manifestFile()], 'The company details are changed. ' + DATA_HINT); else setLogin(L);
+  if (SITE) publish(await companyFiles(), 'The company details are changed. ' + DATA_HINT); else setLogin(L);
   coMsg('Company details updated.', 'good');
 });
 function switchCompany() {
   if (!confirm('Log off and choose another company?\n\nEverything that is open in this window is closed.')) return;
-  leaving = true; location.href = location.pathname;
+  leaving = true; location.href = location.pathname + (CONSOLE ? '?admin' : '');
 }
 
 /* ---------- import ---------- */
@@ -1910,7 +1912,7 @@ function refreshSlots() {
 }
 $('impGo').addEventListener('click', () => openView('invoice'));
 async function importFiles(input) {
-  const files = [...input.files]; if (!files.length) return;
+  const files = [...input.files]; if (!files.length || !canSee('v:import')) return;
   const inputs = document.querySelectorAll('.imp'); inputs.forEach(i => { i.disabled = true; });
   const bar = $('progress'), errors = [], moved = [];
   for (const file of files) {
@@ -1996,23 +1998,27 @@ let leaving = false;
 window.addEventListener('beforeunload', e => { if (!leaving && DB.sources.some(s => s.byInv)) { e.preventDefault(); e.returnValue = ''; } });
 
 /* =====================================================================
-   WEBSITE MODE  —  active when the page is opened from a web server.
-   The server only stores files. Every company on the website has a short
-   company code and its own files, all encrypted in the browser before they
-   leave the administrator's computer (CODE is the company code):
-     data/CODE.users.json    one entry per user: the data key of the company, locked with that user's password
-     data/CODE.manifest.bin  company name, PAN, invoice layout, branch addresses and the list of periods (encrypted)
-     data/CODE.p-….bin       one period: the rows of the imported reports (compressed, encrypted)
+   WEBSITE MODE  -  active when the page is opened from a web server.
+   Two kinds of login exist:
+     - a user of a company: company code, user ID, password. Opens the periods of that company, displays and prints. Changes nothing.
+     - the Ultra Administrator (this page opened with "?admin" at the end of its address): one login for all companies.
+       Only this login creates companies, imports reports, saves periods, keeps the users and changes any detail.
+   The server only stores files, all encrypted in the browser of the Ultra Administrator before they leave that computer:
+     _site.json         the login of the Ultra Administrator: a master key locked with its password, and the list of companies
+     CODE.users.json    one company: its data key locked once with the master key and once with the password of each user
+     CODE.manifest.bin  company name, PAN, invoice layout, branch addresses and the list of periods
+     CODE.p-….bin       one period: the rows of the imported reports (compressed)
    Each company has its own data key, so the users of one company cannot open the files of another,
    and one browser window works with one company only.
    ===================================================================== */
-/* Where the encrypted files are: a folder beside this page ("data/"), or the full address of a folder in a storage bucket,
-   for example "https://my-bucket.storage.googleapis.com/data/". It must end with "/". */
-const DATA_URL = 'https://saldatabase80.storage.googleapis.com/data/';
-const SS = { code: '', ucode: '', setup: false, U: null, M: null, K: null, raw: null, me: null, dir: [], busy: false };
+const DATA_URL = 'https://saldatabase80.storage.googleapis.com/data/';   /* the folder of the encrypted files; it ends with "/" */
+const SITE_FILE = '_site.json';
+const CONSOLE = SITE && (() => { try { return new URLSearchParams(location.search).has('admin'); } catch (e) { return false; } })();
+/* S: the site file (undefined = not asked yet, null = none exists), mraw/MK: the master key, cos: the companies, stage: step of the console login */
+const SS = { code: '', ucode: '', U: null, M: null, K: null, raw: null, me: null, dir: [], busy: false, S: undefined, mraw: null, MK: null, cos: [], owner: null, stage: '' };
 const codeOf = s => String(s == null ? '' : s).trim().toLowerCase(), CODE_OK = /^[a-z0-9][a-z0-9-]{1,19}$/;
 const fileOf = (name, code) => (code || SS.code) + '.' + name;            /* every file of a company starts with its code */
-function isAdmin() { return !!(SS.me && SS.me.role === 'admin'); }
+function isAdmin() { return !!(SS.me && SS.me.role === 'ultra'); }       /* the Ultra Administrator: the only login that adds or changes anything */
 if (SITE) document.body.classList.add('site');
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -2054,7 +2060,7 @@ function byteQueue(rd, onBytes) {
 }
 async function unseal(key, rd, onPlain, onBytes) {
   const take = byteQueue(rd, onBytes), hd = await take(12);
-  if (!hd || MAGIC.some((m, i) => hd[i] !== m)) throw new Error('This is not a data file of this website.');
+  if (!hd || MAGIC.some((m, i) => hd[i] !== m)) throw new Error('The file is not valid.');
   const base = hd.slice(4, 12);
   for (let i = 0; ; i++) {
     const fh = await take(5); if (!fh) throw new Error('The file is incomplete.');
@@ -2062,7 +2068,7 @@ async function unseal(key, rd, onPlain, onBytes) {
     if (!ct) throw new Error('The file is incomplete.');
     let pt;
     try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: frameIv(base, i), additionalData: new Uint8Array([last]) }, key, ct)); }
-    catch (e) { throw new Error('The file could not be decrypted: it is damaged or belongs to another company.'); }
+    catch (e) { throw new Error('The file cannot be opened: it is damaged or belongs to another company.'); }
     await onPlain(pt);
     if (last) return;
   }
@@ -2070,11 +2076,11 @@ async function unseal(key, rd, onPlain, onBytes) {
 const sealJson = (key, obj) => seal(key, te.encode(JSON.stringify(obj)));
 async function openJson(key, blob) { let s = ''; const d = new TextDecoder(); await unseal(key, blob.stream().getReader(), pt => { s += d.decode(pt, { stream: true }); }); return JSON.parse(s + d.decode()); }
 
-/* ---------- users ---------- */
+/* ---------- users of a company ---------- */
 async function userTag(id) { return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(SS.U.salt + '|' + id.trim().toLowerCase())))); }
-async function makeEntry(id, pw, role) {
+async function makeEntry(id, pw) {
   const salt = rnd(16), iv = rnd(12), k = await pwKey(pw, salt, SS.U.iter);
-  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, te.encode(JSON.stringify({ k: b64(SS.raw), id, role }))));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, te.encode(JSON.stringify({ k: b64(SS.raw), id }))));
   return { t: await userTag(id), s: b64(salt), n: b64(iv), c: b64(c) };
 }
 async function openEntry(e, pw) {
@@ -2083,23 +2089,57 @@ async function openEntry(e, pw) {
     return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.n) }, k, unb64(e.c))));
   } catch (x) { return null; }
 }
-async function putUser(id, pw, role) {
-  const e = await makeEntry(id, pw, role), i = SS.U.users.findIndex(x => x.t === e.t);
+async function putUser(id, pw) {
+  const e = await makeEntry(id, pw), i = SS.U.users.findIndex(x => x.t === e.t);
   if (i >= 0) SS.U.users[i] = e; else SS.U.users.push(e);
-  const j = SS.dir.findIndex(x => x.id.toLowerCase() === id.toLowerCase());
-  if (j >= 0) SS.dir[j] = { id, role }; else SS.dir.push({ id, role });
+  if (!SS.dir.some(x => x.id.toLowerCase() === id.toLowerCase())) SS.dir.push({ id });
 }
-async function usersFile() {
-  SS.U.d = b64(new Uint8Array(await (await sealJson(SS.K, SS.dir)).arrayBuffer()));
-  return { name: fileOf('users.json'), blob: new Blob([JSON.stringify(SS.U)], { type: 'application/json' }) };
-}
+const sealed64 = async (key, obj) => b64(new Uint8Array(await (await sealJson(key, obj)).arrayBuffer()));
+const jsonFile = (name, obj) => ({ name, blob: new Blob([JSON.stringify(obj)], { type: 'application/json' }) });
+async function usersFile() { SS.U.d = await sealed64(SS.K, SS.dir); return jsonFile(fileOf('users.json'), SS.U); }
 const manifestFile = async () => ({ name: fileOf('manifest.bin'), blob: await sealJson(SS.K, SS.M) });
-async function getData(name, code) {                                      /* always the newest copy of a file that can change */
-  const url = DATA_URL + fileOf(name, code), r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
+async function getFile(file) {                                            /* always the newest copy of a file that can change */
+  const url = DATA_URL + file, r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
   return r && r.ok ? r : fetch(url, { cache: 'no-store' });
 }
+const getData = (name, code) => getFile(fileOf(name, code));
+const absent = r => !!r && (r.status === 404 || r.status === 403);        /* the server answered: no such file */
 
-/* ---------- files the administrator places on the web server ---------- */
+/* ---------- the Ultra Administrator: a master key that opens the data key of every company ---------- */
+async function siteTag(id) { return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(SS.S.salt + '|' + id.trim().toLowerCase())))); }
+async function makeOwner(id, pw) {
+  const salt = rnd(16), iv = rnd(12), k = await pwKey(pw, salt, SS.S.iter);
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, te.encode(JSON.stringify({ m: b64(SS.mraw), id }))));
+  return { t: await siteTag(id), s: b64(salt), n: b64(iv), c: b64(c) };
+}
+async function openOwner(id, pw) {
+  const o = SS.S && SS.S.o; if (!o || !pw || o.t !== await siteTag(id)) return null;
+  try {
+    const k = await pwKey(pw, unb64(o.s), SS.S.iter);
+    return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.n) }, k, unb64(o.c))));
+  } catch (x) { return null; }
+}
+/* the data key of a company, locked with the master key; the company code is authenticated, so it cannot be moved to another company */
+async function wrapKey(code) {
+  const iv = rnd(12); return { n: b64(iv), c: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(code) }, SS.MK, SS.raw))) };
+}
+async function unwrapKey(o, code) {
+  try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.n), additionalData: te.encode(code) }, SS.MK, unb64(o.c))); } catch (x) { return null; }
+}
+async function siteFile() { SS.S.d = await sealed64(SS.MK, SS.cos); return jsonFile(SITE_FILE, SS.S); }
+async function loadSite() {                                               /* is an Ultra Administrator set up on this website? */
+  const r = await getFile(SITE_FILE).catch(() => null);
+  if (r && r.ok) { const j = await r.json().catch(() => null); if (j && j.o && j.salt && j.iter) SS.S = j; }
+  else if (absent(r)) SS.S = null;
+}
+async function companyFiles() {                                           /* after a change of the company details */
+  const c = SS.cos.find(x => x.code === SS.code);
+  if (c && c.company === SS.M.company) return [await manifestFile()];
+  if (c) c.company = SS.M.company; else SS.cos.push({ code: SS.code, company: SS.M.company });
+  return [await manifestFile(), await siteFile()];
+}
+
+/* ---------- files the Ultra Administrator places in the data folder ---------- */
 let pubUrls = [];
 function publish(files, html) {
   pubUrls.forEach(u => URL.revokeObjectURL(u)); pubUrls = files.map(f => URL.createObjectURL(f.blob));
@@ -2110,34 +2150,50 @@ function publish(files, html) {
 }
 $('pubOk').addEventListener('click', () => { $('pub').hidden = true; });
 const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-const DATA_HINT = 'Place the saved file(s) in the <b>data</b> folder of the website, replacing a file of the same name. Until then the website keeps working with its previous files.';
+const DATA_HINT = 'Place the saved file(s) in the <b>data</b> folder, replacing a file of the same name. Until then the website keeps working with its previous files.';
 
-/* ---------- login: company code, user ID, password ---------- */
+/* ---------- login ---------- */
+const LG_ROWS = ['lgPick', 'lgCode', 'lgCompany', 'lgPan', 'lgLayout', 'lgUser', 'lgPw', 'lgPw2'];
+function lgShow(on) { for (const id of LG_ROWS) for (const x of ['', 'L', 'S']) $(id + x).hidden = !on.includes(id); }
 async function siteLogin() {
-  const lock = !!SS.me, setup = SS.setup && !lock, msg = t => { $('lgMsg').textContent = t; };
+  const lock = !!SS.me, msg = t => { $('lgMsg').textContent = t; }, note = t => { $('lgNote').textContent = t; };
   locked = true; $('shell').classList.add('locked'); $('preview').hidden = true; $('modal').hidden = true; closeMenus(); $('login').hidden = false; say(''); $('sbhelp').textContent = '';
   $('lgForgot').hidden = true; $('lgPw').value = ''; $('lgPw2').value = ''; msg(''); $('lgLock').textContent = lock ? APP_NAME + ' is locked.' : '';
   refreshCmds(); document.title = APP_NAME;
-  if (!window.isSecureContext || !crypto.subtle) { $('lgSub').textContent = ''; $('lgNote').textContent = ''; $('lgOk').disabled = true; return msg('Open this website with an address that starts with https://'); }
-  $('lgSub').textContent = setup ? 'Set-up of a new company on this website.' : lock ? '' : 'Sales invoice printing.';
-  for (const id of ['lgCompany', 'lgCompanyL', 'lgCompanyS', 'lgPan', 'lgPanL', 'lgPanS', 'lgLayout', 'lgLayoutL', 'lgLayoutS', 'lgPw2', 'lgPw2L', 'lgPw2S']) $(id).hidden = !setup;
-  for (const id of ['lgCode', 'lgCodeL', 'lgCodeS']) $(id).hidden = false;
-  if (!setup) { $('lgCompany').value = ''; $('lgPan').value = ''; $('lgLayout').value = '1'; }
-  $('lgCompany').readOnly = false;
-  let asked = ''; try { asked = codeOf(new URLSearchParams(location.search).get('c')); } catch (e) {}
-  $('lgCode').value = SS.code || (CODE_OK.test(asked) ? asked : ''); $('lgCode').readOnly = lock || setup;
-  $('lgUser').value = lock ? SS.me.id : setup ? $('lgUser').value : ''; $('lgUser').readOnly = lock;
-  $('lgNew').hidden = !setup; $('lgNew').textContent = 'Back to the login';
-  $('lgNote').textContent = setup ? 'Choose the company name, its invoice layout and the login of the administrator. The password needs at least ' + MIN_PW + ' characters and cannot be recovered if it is lost.'
-    : lock ? 'Only ' + SS.me.id + ' can unlock this application.' : 'Enter the company code, your user ID and password and choose OK.';
-  if (!lock) $('capt').textContent = '';
-  (setup ? $('lgCompany') : lock ? $('lgPw') : $('lgCode').value ? $('lgUser') : $('lgCode')).focus();
+  if (!window.isSecureContext || !crypto.subtle) { $('lgSub').textContent = ''; note(''); $('lgOk').disabled = true; return msg('Open this website with an address that starts with https://'); }
+  $('lgCompany').readOnly = false; $('lgUser').readOnly = lock;
+  if (lock) { lgShow(['lgUser', 'lgPw']); $('lgSub').textContent = ''; $('lgUser').value = SS.me.id; note('Only ' + SS.me.id + ' can unlock this application.'); return $('lgPw').focus(); }
+  $('capt').textContent = '';
+  if (!CONSOLE) {                                                         /* a user of a company */
+    lgShow(['lgCode', 'lgUser', 'lgPw']); $('lgSub').textContent = 'Sales invoice printing.';
+    let asked = ''; try { asked = codeOf(new URLSearchParams(location.search).get('c')); } catch (e) {}
+    if (!$('lgCode').value && CODE_OK.test(asked)) $('lgCode').value = asked;
+    note('Enter the company code, your user ID and password and choose OK.');
+    return ($('lgCode').value ? $('lgUser') : $('lgCode')).focus();
+  }
+  $('lgSub').textContent = 'Ultra Administrator';
+  if (SS.stage === 'pick') return pickStage();
+  lgShow(['lgUser', 'lgPw']);
+  if (SS.S === undefined) {
+    note(''); msg('Connecting…'); await loadSite();
+    if (SS.S === undefined) return msg('The data folder cannot be reached. Check the connection and choose OK to try again.');
+    msg('');
+  }
+  if (SS.S) note('Enter the user ID and password of the Ultra Administrator.');
+  else { lgShow(['lgUser', 'lgPw', 'lgPw2']); note('No Ultra Administrator exists on this website yet. Choose its user ID and a password of at least ' + MIN_PW + ' characters. The password cannot be recovered if it is lost.'); }
+  $('lgUser').focus();
 }
-$('lgNew').addEventListener('click', () => {
-  if (!SITE || SS.me || SS.busy) return;
-  if (!SS.setup) { const code = codeOf($('lgCode').value); if (!CODE_OK.test(code)) return; SS.code = code; }
-  SS.setup = !SS.setup; siteLogin();
-});
+function pickStage() {                                                    /* the Ultra Administrator chooses the company of this window */
+  $('lgPick').innerHTML = SS.cos.map(c => '<option value="' + esc(c.code) + '">' + esc(c.code + '  -  ' + c.company) + '</option>').join('') + '<option value="+">New company…</option>';
+  pickChanged();
+}
+function pickChanged() {
+  const nw = $('lgPick').value === '+'; $('lgMsg').textContent = '';
+  lgShow(nw ? ['lgPick', 'lgCode', 'lgCompany', 'lgPan', 'lgLayout'] : ['lgPick']);
+  $('lgNote').textContent = nw ? 'Choose a short company code (2 to 20 letters or digits; the users of the company enter it at their login), the company name and its invoice layout.' : 'Choose the company to work with.';
+  (nw ? $('lgCode') : $('lgPick')).focus();
+}
+$('lgPick').addEventListener('change', pickChanged);
 async function siteSubmit() {
   const user = $('lgUser').value.trim(), pw = $('lgPw').value, msg = t => { $('lgMsg').textContent = t; };
   const wrong = t => { $('lgPw').value = ''; $('lgPw').focus(); msg(t); };
@@ -2145,61 +2201,109 @@ async function siteSubmit() {
   SS.busy = true; $('lgOk').disabled = true;
   try {
     if (SS.me) {                                                          /* unlock: the company and the user of this window stay the same */
-      const e = SS.U.users.find(x => x.t === SS.me.tag), d = e && pw && await openEntry(e, pw);
+      const e = !isAdmin() && SS.U.users.find(x => x.t === SS.me.tag), d = isAdmin() ? await openOwner(SS.me.id, pw) : e && pw && await openEntry(e, pw);
       return d ? siteEnter() : wrong('The password is not correct.');
     }
-    const code = codeOf($('lgCode').value);
-    if (!CODE_OK.test(code)) { $('lgCode').focus(); return msg('Enter the company code: 2 to 20 letters or digits.'); }
-    if (SS.setup) {                                                       /* a new company: its own data key and its administrator */
-      const company = $('lgCompany').value.trim();
-      if (!company) return msg('Enter the company name.');
-      if (!user) return msg('Enter a user ID.');
-      if (pw.length < MIN_PW) return msg('The password needs at least ' + MIN_PW + ' characters.');
-      if (pw !== $('lgPw2').value) return msg('The two passwords are not the same.');
-      const pan = readPan(); if (pan == null) return msg('The company PAN has 10 characters, for example ABCDE1234F. It can also be left empty.');
-      msg('Preparing…');
-      const there = await getData('users.json', code).catch(() => null);
-      if (there && there.ok) { SS.setup = false; await siteLogin(); return msg('A company with the code "' + code + '" already exists on this website.'); }
-      SS.code = SS.ucode = code; SS.raw = rnd(32); SS.K = await aes(SS.raw); SS.dir = [];
-      SS.U = { v: 1, c: code, salt: b64(rnd(16)), iter: KDF_ITER, users: [] };
-      SS.M = { v: 1, code, company, pan, layout: +$('lgLayout').value === 2 ? 2 : 1, packs: [], br: {} };
-      await putUser(user, pw, 'admin'); SS.me = { id: user, role: 'admin', tag: await userTag(user) }; SS.setup = false;
-      for (const k in BR) delete BR[k];
-      siteEnter();
-      publish([await usersFile(), await manifestFile()], '<b>The company is prepared.</b> Two files are being saved to this computer: <b>' + esc(fileOf('users.json')) + '</b> and <b>' + esc(fileOf('manifest.bin')) +
-        '</b>. Place both files in the <b>data</b> folder of the website (create the folder if it does not exist yet). Only then can the users of this company log in; if this page is reloaded before that, the set-up starts again.');
-      return;
-    }
+    if (CONSOLE) return await consoleSubmit(user, pw, msg, wrong);
+    const code = codeOf($('lgCode').value), bad = 'Company code, user ID or password is not correct.';
+    if (!CODE_OK.test(code)) { $('lgCode').focus(); return msg('Enter the company code.'); }
     if (!user || !pw) return msg('Enter your user ID and password.');
     if (!SS.U || SS.ucode !== code) {                                     /* the users of this company */
-      msg('Connecting…'); $('lgNew').hidden = true; SS.U = null; SS.ucode = '';
+      msg('Connecting…'); SS.U = null; SS.ucode = '';
       const r = await getData('users.json', code).catch(() => null);
-      if (!r || !(r.ok || r.status === 404 || r.status === 403)) return msg('The website data cannot be reached. Check the connection and choose OK to try again.');
-      if (!r.ok) { $('lgNew').textContent = 'Set up this company'; $('lgNew').hidden = false; return msg('No company with the code "' + code + '" is on this website.'); }
+      if (!r || !(r.ok || absent(r))) return msg('The service cannot be reached. Check the connection and choose OK to try again.');
+      if (!r.ok) return wrong(bad);
       const u = await r.json().catch(() => null);
-      if (!u || !Array.isArray(u.users) || u.c !== code) return msg('The data of this company is damaged. Ask the administrator.');
+      if (!u || !Array.isArray(u.users) || u.c !== code) return msg('This company cannot be opened at the moment. Ask the administrator.');
       SS.U = u; SS.ucode = code;
     }
     msg('Checking…');
     const tag = await userTag(user), e = SS.U.users.find(x => x.t === tag), d = e && await openEntry(e, pw);
-    if (!d) return wrong('User ID or password is not correct.');
-    const key = await aes(unb64(d.k)), r = await getData('manifest.bin', code).catch(() => null);
-    if (!r || !r.ok) return msg('The data of this company is incomplete. Ask the administrator.');
-    let M = null; try { M = await openJson(key, await r.blob()); } catch (x) {}
-    if (!M || M.code !== code || !Array.isArray(M.packs)) return msg('The data of this company is damaged or belongs to another company. Ask the administrator.');
-    SS.code = code; SS.K = key; SS.raw = d.role === 'admin' ? unb64(d.k) : null; SS.M = M; SS.me = { id: d.id, role: d.role, tag };
-    SS.dir = [];
-    if (isAdmin()) try { SS.dir = SS.U.d ? await openJson(key, new Blob([unb64(SS.U.d)])) : []; } catch (x) { SS.dir = [{ id: d.id, role: d.role }]; }
+    if (!d) return wrong(bad);
+    const key = await aes(unb64(d.k)), M = await openManifest(key, code);
+    if (!M) return msg('This company cannot be opened at the moment. Ask the administrator.');
+    SS.code = code; SS.K = key; SS.raw = null; SS.M = M; SS.dir = []; SS.me = { id: d.id, role: 'user', tag };   /* a company login is always a plain user */
     for (const k in BR) delete BR[k]; Object.assign(BR, M.br || {});
     siteEnter();
-  } catch (x) { msg('The login could not be completed: ' + (x.message || x)); }
+  } catch (x) { msg('The login could not be completed' + (CONSOLE ? ': ' + (x.message || x) : '. Try again.')); }
   finally { SS.busy = false; $('lgOk').disabled = false; if (view === 'periods') renderPeriods(); }
+}
+async function openManifest(key, code) {
+  const r = await getData('manifest.bin', code).catch(() => null); if (!r || !r.ok) return null;
+  let M = null; try { M = await openJson(key, await r.blob()); } catch (x) {}
+  return M && M.code === code && Array.isArray(M.packs) ? M : null;
+}
+async function consoleSubmit(user, pw, msg, wrong) {
+  if (SS.S === undefined) return siteLogin();                             /* the data folder was not reached before: try again */
+  if (SS.stage !== 'pick') {
+    if (!user) { $('lgUser').focus(); return msg('Enter the user ID.'); }
+    if (!SS.S) {                                                          /* the first Ultra Administrator of this website */
+      if (pw.length < MIN_PW) return msg('The password needs at least ' + MIN_PW + ' characters.');
+      if (pw !== $('lgPw2').value) return msg('The two passwords are not the same.');
+      msg('Preparing…');
+      SS.mraw = rnd(32); SS.MK = await aes(SS.mraw); SS.cos = [];
+      SS.S = { v: 1, salt: b64(rnd(16)), iter: KDF_ITER }; SS.S.o = await makeOwner(user, pw);
+      SS.owner = { id: user, tag: SS.S.o.t };
+    } else {
+      if (!pw) return msg('Enter the password.');
+      msg('Checking…');
+      const d = await openOwner(user, pw); if (!d) return wrong('User ID or password is not correct.');
+      SS.mraw = unb64(d.m); SS.MK = await aes(SS.mraw); SS.owner = { id: d.id, tag: SS.S.o.t };
+      try { SS.cos = SS.S.d ? await openJson(SS.MK, new Blob([unb64(SS.S.d)])) : []; } catch (x) { SS.cos = []; }
+    }
+    SS.stage = 'pick'; $('lgPw').value = $('lgPw2').value = ''; $('lgCode').value = '';
+    return siteLogin();
+  }
+  const me = { id: SS.owner.id, role: 'ultra', tag: SS.owner.tag };
+  if ($('lgPick').value !== '+') {                                        /* open a company with the master key */
+    const code = codeOf($('lgPick').value); msg('Opening…');
+    const r = await getData('users.json', code).catch(() => null);
+    if (!r || !(r.ok || absent(r))) return msg('The data folder cannot be reached. Check the connection and choose OK to try again.');
+    if (!r.ok) return msg('The files of "' + code + '" are not in the data folder. If they were never placed there, set the company up again with "New company…" and the same code.');
+    const u = await r.json().catch(() => null), raw = u && u.c === code && Array.isArray(u.users) && u.o ? await unwrapKey(u.o, code) : null;
+    if (!raw) return msg('The files of "' + code + '" are damaged or were made by another Ultra Administrator.');
+    const key = await aes(raw), M = await openManifest(key, code);
+    if (!M) return msg('The files of "' + code + '" are incomplete or damaged.');
+    SS.code = SS.ucode = code; SS.U = u; SS.K = key; SS.raw = raw; SS.M = M; SS.me = me;
+    try { SS.dir = u.d ? await openJson(key, new Blob([unb64(u.d)])) : []; } catch (x) { SS.dir = []; }
+    for (const k in BR) delete BR[k]; Object.assign(BR, M.br || {});
+    return siteEnter();
+  }
+  const code = codeOf($('lgCode').value), company = $('lgCompany').value.trim();      /* a new company: its own data key */
+  if (!CODE_OK.test(code)) { $('lgCode').focus(); return msg('Enter the company code: 2 to 20 letters or digits.'); }
+  if (!company) { $('lgCompany').focus(); return msg('Enter the company name.'); }
+  const pan = readPan(); if (pan == null) return msg('The company PAN has 10 characters, for example ABCDE1234F. It can also be left empty.');
+  msg('Preparing…');
+  const there = await getData('users.json', code).catch(() => null);
+  if (!there || !(there.ok || absent(there))) return msg('The data folder cannot be reached. Check the connection and choose OK to try again.');
+  if (there.ok) return msg('A company with the code "' + code + '" already exists on this website.');
+  SS.code = SS.ucode = code; SS.raw = rnd(32); SS.K = await aes(SS.raw); SS.dir = [];
+  SS.U = { v: 1, c: code, salt: b64(rnd(16)), iter: KDF_ITER, users: [], o: await wrapKey(code) };
+  SS.M = { v: 1, code, company, pan, layout: +$('lgLayout').value === 2 ? 2 : 1, packs: [], br: {} };
+  SS.cos = SS.cos.filter(c => c.code !== code).concat({ code, company }); SS.me = me;
+  for (const k in BR) delete BR[k];
+  siteEnter();
+  publish([await siteFile(), await usersFile(), await manifestFile()], '<b>The company is prepared.</b> Three files are being saved to this computer: <b>' + SITE_FILE + '</b>, <b>' + esc(fileOf('users.json')) + '</b> and <b>' + esc(fileOf('manifest.bin')) +
+    '</b>. Place all three in the <b>data</b> folder (replace ' + SITE_FILE + ' if it is already there). Until then nothing of this set-up exists on the website: if this page is reloaded before that, the set-up starts again.');
 }
 function siteEnter() {
   document.body.classList.toggle('admin', isAdmin());
   $('lgMsg').textContent = '';
   enterApp({ company: SS.M.company, user: SS.me.id, pan: SS.M.pan || '', layout: SS.M.layout });
   if (!view && SS.M.packs.length && !DB.sources.some(s => s.byInv)) openView('periods');
+}
+async function sitePassword() {                                           /* the Ultra Administrator changes its own password */
+  const a = $('pwOld').value, b = $('pwNew').value;
+  if (!isAdmin() || SS.busy) return;
+  if (b.length < MIN_PW) return say('The new password needs at least ' + MIN_PW + ' characters.', true);
+  if (b !== $('pwNew2').value) return say('The two new passwords are not the same.', true);
+  SS.busy = true; say('Checking…');
+  try {
+    if (!await openOwner(SS.me.id, a)) return say('The current password is not correct.', true);
+    SS.S.o = await makeOwner(SS.me.id, b);
+    $('pwOld').value = $('pwNew').value = $('pwNew2').value = ''; closeView(); say('Password changed.', 'good');
+    publish([await siteFile()], 'The password of the Ultra Administrator is changed. ' + DATA_HINT + ' The new password works at the next login only after that.');
+  } finally { SS.busy = false; }
 }
 
 /* ---------- posting periods: open the data of a period ---------- */
@@ -2209,7 +2313,7 @@ const pdMsg = (t, cls) => { const m = $('pdMsg'); m.className = 'pmsg ' + (cls |
 function renderPeriods() {
   const P = SS.M ? SS.M.packs : []; if (pdSel >= P.length) pdSel = Math.max(0, P.length - 1);
   $('pdBody').innerHTML = P.map((p, i) => '<tr class="pick' + (i === pdSel ? ' sel' : '') + '" data-i="' + i + '"><td class="rn">' + (i + 1) + '</td><td>' + esc(p.label) + '</td><td class="n">' + Number(p.docs || 0).toLocaleString() +
-    '</td><td class="n">' + fmtSize(p.bytes || 0) + '</td><td>' + (p.at ? new Date(p.at).toLocaleDateString('en-GB') : '') + '</td><td>' + (isOpen(p) ? '✓ Open' : '') + '</td></tr>').join('');
+    '</td><td class="n admcol">' + fmtSize(p.bytes || 0) + '</td><td>' + (p.at ? new Date(p.at).toLocaleDateString('en-GB') : '') + '</td><td>' + (isOpen(p) ? '✓ Open' : '') + '</td></tr>').join('');
   $('pdCount').textContent = P.length ? P.length + (P.length === 1 ? ' period' : ' periods') + '. Select a period and choose Open Period.' : 'No periods are available yet.';
   $('pdLoad').disabled = $('pdRemove').disabled = !P.length || SS.busy;
 }
@@ -2226,14 +2330,14 @@ async function openPeriod() {
     DB.order = null; pdMsg(p.label + ' is open.', 'good');
   } catch (x) {
     DB.sources.length = before; DB.order = null; rebuildAliases();
-    pdMsg('Could not open ' + p.label + ': ' + (x.message || x), 'err');
+    pdMsg('Could not open ' + p.label + (isAdmin() ? ': ' + (x.message || x) : '. Ask the administrator.'), 'err');
   }
   bar.style.width = '0'; SS.busy = false; refreshSlots(); renderPeriods(); refreshCmds();
 }
 async function loadPack(p, progress) {
   if (p.file.indexOf(SS.code + '.') !== 0) throw new Error('this period belongs to another company.');
   const res = await fetch(DATA_URL + p.file);
-  if (!res.ok) throw new Error('the data of this period is not on the website (' + res.status + ').');
+  if (!res.ok) throw new Error('the file of this period is not in the data folder (' + res.status + ').');
   const total = +res.headers.get('content-length') || p.bytes || 1; let got = 0;
   const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(), lines = ds.readable.pipeThrough(new TextDecoderStream()).getReader();
   const read = (async () => {                                             /* one JSON value per line: a heading object starts a report, arrays are its rows */
@@ -2264,7 +2368,7 @@ $('pdRemove').addEventListener('click', async () => {
   publish([await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is removed from the list. ' + DATA_HINT + ' Then delete the file <b>' + esc(p.file) + '</b> from the data folder.');
 });
 
-/* ---------- administrator: save the imported reports as a period ---------- */
+/* ---------- Ultra Administrator: save the imported reports as a period ---------- */
 $('pkSave').addEventListener('click', async () => {
   const m = $('impMsg'), tell = (t, cls) => { m.className = cls || ''; m.textContent = t; };
   if (!isAdmin() || SS.busy) return;
@@ -2307,25 +2411,24 @@ $('brPublish').addEventListener('click', async () => {
   publish([await manifestFile()], 'The branch addresses are prepared for all users. ' + DATA_HINT);
 });
 
-/* ---------- administrator: users ---------- */
+/* ---------- Ultra Administrator: the users of the company ---------- */
 const usMsg = (t, cls) => { const m = $('usMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
 function renderUsers() {
   const cur = $('usId').value.trim().toLowerCase();
-  $('usBody').innerHTML = SS.dir.map((u, i) => '<tr class="pick' + (u.id.toLowerCase() === cur ? ' sel' : '') + '" data-i="' + i + '"><td class="rn">' + (i + 1) + '</td><td>' + esc(u.id) + '</td><td>' + (u.role === 'admin' ? 'Administrator' : 'User') + '</td></tr>').join('');
+  $('usBody').innerHTML = SS.dir.map((u, i) => '<tr class="pick' + (u.id.toLowerCase() === cur ? ' sel' : '') + '" data-i="' + i + '"><td class="rn">' + (i + 1) + '</td><td>' + esc(u.id) + '</td><td>User</td></tr>').join('');
 }
-$('usBody').addEventListener('click', e => { const tr = e.target.closest('tr.pick'); if (!tr) return; const u = SS.dir[+tr.dataset.i]; $('usId').value = u.id; $('usRole').value = u.role; $('usPw').value = $('usPw2').value = ''; renderUsers(); usMsg(''); });
+$('usBody').addEventListener('click', e => { const tr = e.target.closest('tr.pick'); if (!tr) return; const u = SS.dir[+tr.dataset.i]; $('usId').value = u.id; $('usPw').value = $('usPw2').value = ''; renderUsers(); usMsg(''); });
 $('usForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!isAdmin() || SS.busy) return;
-  const id = $('usId').value.trim(), pw = $('usPw').value, role = $('usRole').value;
+  const id = $('usId').value.trim(), pw = $('usPw').value;
   if (!id) return usMsg('Enter a user ID.', 'err');
   if (pw.length < MIN_PW) return usMsg('The password needs at least ' + MIN_PW + ' characters.', 'err');
   if (pw !== $('usPw2').value) return usMsg('The two passwords are not the same.', 'err');
-  if (id.toLowerCase() === SS.me.id.toLowerCase() && role !== 'admin') return usMsg('You cannot remove your own administrator rights.', 'err');
   SS.busy = true; usMsg('Preparing…');
   try {
     const known = SS.dir.some(u => u.id.toLowerCase() === id.toLowerCase());
-    await putUser(id, pw, role); $('usPw').value = $('usPw2').value = ''; renderUsers(); usMsg(known ? 'User ' + id + ' updated.' : 'User ' + id + ' added.', 'good');
-    publish([await usersFile()], (known ? 'The login of <b>' + esc(id) + '</b> is changed. ' : 'The user <b>' + esc(id) + '</b> is added. ') + DATA_HINT);
+    await putUser(id, pw); $('usPw').value = $('usPw2').value = ''; renderUsers(); usMsg(known ? 'User ' + id + ' updated.' : 'User ' + id + ' added.', 'good');
+    publish([await usersFile()], (known ? 'The login of <b>' + esc(id) + '</b> is changed. ' : 'The user <b>' + esc(id) + '</b> is added. The user logs in with the company code <b>' + esc(SS.code) + '</b>. ') + DATA_HINT);
   } catch (x) { usMsg('The user could not be saved: ' + (x.message || x), 'err'); }
   SS.busy = false;
 });
@@ -2333,7 +2436,6 @@ $('usRemove').addEventListener('click', async () => {
   if (!isAdmin() || SS.busy) return;
   const id = $('usId').value.trim(), j = SS.dir.findIndex(u => u.id.toLowerCase() === id.toLowerCase());
   if (j < 0) return usMsg('Select a user in the list first.', 'err');
-  if (id.toLowerCase() === SS.me.id.toLowerCase()) return usMsg('You cannot remove yourself.', 'err');
   if (!confirm('Remove the user "' + SS.dir[j].id + '"?')) return;
   const tag = await userTag(id); SS.U.users = SS.U.users.filter(x => x.t !== tag); SS.dir.splice(j, 1); $('usId').value = ''; renderUsers(); usMsg('User ' + id + ' removed.', 'good');
   publish([await usersFile()], 'The user <b>' + esc(id) + '</b> is removed. ' + DATA_HINT);
