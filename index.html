@@ -2402,10 +2402,11 @@ $('pkSave').addEventListener('click', async () => {
     await flush(); await w.close(); await pump;
     $('status').textContent = 'Encrypting ' + label + '…'; await pause();
     const blob = await seal(SS.K, new Uint8Array(await new Blob(chunks).arrayBuffer())), file = fileOf('p-' + hex(rnd(8)) + '.bin');
+    if (Object.keys(BR).length) SS.M.br = JSON.parse(JSON.stringify(BR));    /* the branch addresses are saved with every period */
     SS.M.packs.push({ file, label, docs: refs.size, rows: done, bytes: blob.size, at: Date.now() });
     srcs.forEach(s => { s.pack = file; });
     $('pkName').value = ''; tell('The period ' + label + ' is saved.', 'good');
-    publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted. ' + DATA_HINT);
+    publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted' + (Object.keys(SS.M.br || {}).length ? ', together with ' + Object.keys(SS.M.br).length + ' branch addresses' : '') + '. ' + DATA_HINT);
   } catch (x) { tell('The period could not be saved: ' + (x.message || x), 'err'); }
   bar.style.width = '0'; $('status').textContent = ''; SS.busy = false; $('pkSave').disabled = false;
 });
