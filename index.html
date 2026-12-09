@@ -1959,7 +1959,7 @@ window.addEventListener('beforeunload', e => { if (!leaving && DB.sources.some(s
    ===================================================================== */
 /* Where the encrypted files are: a folder beside this page ("data/"), or the full address of a folder in a storage bucket,
    for example "https://my-bucket.storage.googleapis.com/data/". It must end with "/". */
-const DATA_URL = 'data/';
+const DATA_URL = 'https://saldatabase80.storage.googleapis.com/data/';
 const SS = { code: '', ucode: '', setup: false, U: null, M: null, K: null, raw: null, me: null, dir: [], busy: false };
 const codeOf = s => String(s == null ? '' : s).trim().toLowerCase(), CODE_OK = /^[a-z0-9][a-z0-9-]{1,19}$/;
 const fileOf = (name, code) => (code || SS.code) + '.' + name;            /* every file of a company starts with its code */
