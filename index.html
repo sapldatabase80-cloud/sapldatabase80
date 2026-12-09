@@ -2019,7 +2019,7 @@ const DATA_URL = 'https://saldatabase80.storage.googleapis.com/data/';   /* the 
 const SITE_FILE = '_site.json';
 const CONSOLE = SITE && (() => { try { return new URLSearchParams(location.search).has('admin'); } catch (e) { return false; } })();
 /* S: the site file (undefined = not asked yet, null = none exists), mraw/MK: the master key, cos: the companies, stage: step of the console login */
-const SS = { code: '', ucode: '', U: null, M: null, K: null, raw: null, me: null, dir: [], busy: false, S: undefined, mraw: null, MK: null, cos: [], owner: null, stage: '' };
+const SS = { code: '', ucode: '', U: null, M: null, K: null, raw: null, me: null, dir: [], busy: false, S: undefined, mraw: null, MK: null, cos: [], owner: null, stage: '', base: null, added: new Set(), removed: new Set() };
 const codeOf = s => String(s == null ? '' : s).trim().toLowerCase(), CODE_OK = /^[a-z0-9][a-z0-9-]{1,19}$/;
 const fileOf = (name, code) => (code || SS.code) + '.' + name;            /* every file of a company starts with its code */
 function isAdmin() { return !!(SS.me && SS.me.role === 'ultra'); }       /* the Ultra Administrator: the only login that adds or changes anything */
@@ -2101,7 +2101,24 @@ async function putUser(id, pw) {
 const sealed64 = async (key, obj) => b64(new Uint8Array(await (await sealJson(key, obj)).arrayBuffer()));
 const jsonFile = (name, obj) => ({ name, blob: new Blob([JSON.stringify(obj)], { type: 'application/json' }) });
 async function usersFile() { SS.U.d = await sealed64(SS.K, SS.dir); return jsonFile(fileOf('users.json'), SS.U); }
-const manifestFile = async () => ({ name: fileOf('manifest.bin'), blob: await sealJson(SS.K, SS.M) });
+/* The Ultra Administrator can work on several computers at once. Before the list of a company is saved, the copy in the data folder
+   is read again: periods and changes saved from another computer since this login are taken in, and only what this window changed is put on top. */
+const baseOf = M => JSON.parse(JSON.stringify({ company: M.company, pan: M.pan || '', layout: M.layout, br: M.br || {} }));
+async function syncManifest() {
+  if (!SS.base) return false;
+  const L = await openManifest(SS.K, SS.code); if (!L) return false;      /* nothing in the data folder yet, or it cannot be reached */
+  const have = new Set(L.packs.map(p => p.file)), mine = SS.M.br || {}, br = Object.assign({}, L.br || {});
+  for (const c in mine) if (JSON.stringify(mine[c]) !== JSON.stringify(SS.base.br[c])) br[c] = mine[c];
+  for (const k of ['company', 'pan', 'layout']) if ((SS.M[k] || '') === (SS.base[k] || '')) SS.M[k] = L[k];
+  SS.M.packs = L.packs.filter(p => !SS.removed.has(p.file)).concat(SS.M.packs.filter(p => SS.added.has(p.file) && !have.has(p.file)));
+  SS.M.br = br; SS.base = baseOf(L);
+  for (const c in br) if (!BR[c]) BR[c] = br[c];
+  COMPANY_PAN = SS.M.pan || ''; LAYOUT = +SS.M.layout === 2 ? 2 : 1;
+  if (view === 'periods') renderPeriods();
+  return true;
+}
+const manifestFile = async () => { await syncManifest(); return { name: fileOf('manifest.bin'), blob: await sealJson(SS.K, SS.M) }; };
+const listHint = () => ' The list of periods now holds ' + SS.M.packs.length + ': ' + SS.M.packs.map(p => '<b>' + esc(p.label) + '</b>').join(', ') + '.';
 async function getFile(file) {                                            /* always the newest copy of a file that can change */
   const url = DATA_URL + file, r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
   return r && r.ok ? r : fetch(url, { cache: 'no-store' });
@@ -2268,7 +2285,7 @@ async function consoleSubmit(user, pw, msg, wrong) {
     if (!raw) return msg('The files of "' + code + '" are damaged or were made by another Ultra Administrator.');
     const key = await aes(raw), M = await openManifest(key, code);
     if (!M) return msg('The files of "' + code + '" are incomplete or damaged.');
-    SS.code = SS.ucode = code; SS.U = u; SS.K = key; SS.raw = raw; SS.M = M; SS.me = me;
+    SS.code = SS.ucode = code; SS.U = u; SS.K = key; SS.raw = raw; SS.M = M; SS.me = me; SS.base = baseOf(M);
     try { SS.dir = u.d ? await openJson(key, new Blob([unb64(u.d)])) : []; } catch (x) { SS.dir = []; }
     for (const k in BR) delete BR[k]; Object.assign(BR, M.br || {});
     return siteEnter();
@@ -2283,7 +2300,7 @@ async function consoleSubmit(user, pw, msg, wrong) {
   if (there.ok) return msg('A company with the code "' + code + '" already exists on this website.');
   SS.code = SS.ucode = code; SS.raw = rnd(32); SS.K = await aes(SS.raw); SS.dir = [];
   SS.U = { v: 1, c: code, salt: b64(rnd(16)), iter: KDF_ITER, users: [], o: await wrapKey(code) };
-  SS.M = { v: 1, code, company, pan, layout: +$('lgLayout').value === 2 ? 2 : 1, packs: [], br: {} };
+  SS.M = { v: 1, code, company, pan, layout: +$('lgLayout').value === 2 ? 2 : 1, packs: [], br: {} }; SS.base = baseOf(SS.M);
   SS.cos = SS.cos.filter(c => c.code !== code).concat({ code, company }); SS.me = me;
   for (const k in BR) delete BR[k];
   siteEnter();
@@ -2368,8 +2385,8 @@ async function loadPack(p, progress) {
 $('pdRemove').addEventListener('click', async () => {
   const p = SS.M && SS.M.packs[pdSel]; if (!p || !isAdmin() || SS.busy) return;
   if (!confirm('Remove the period "' + p.label + '" from the website?')) return;
-  SS.M.packs.splice(pdSel, 1); renderPeriods();
-  publish([await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is removed from the list. ' + DATA_HINT + ' Then delete the file <b>' + esc(p.file) + '</b> from the data folder.');
+  SS.M.packs.splice(pdSel, 1); SS.removed.add(p.file); SS.added.delete(p.file); renderPeriods();
+  publish([await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is removed from the list.' + listHint() + ' ' + DATA_HINT + ' Then delete the file <b>' + esc(p.file) + '</b> from the data folder.');
 });
 
 /* ---------- Ultra Administrator: save the imported reports as a period ---------- */
@@ -2379,6 +2396,7 @@ $('pkSave').addEventListener('click', async () => {
   const srcs = DB.sources.filter(s => s.byInv && !s.pack), label = $('pkName').value.trim();
   if (!srcs.length) return tell('Import the reports of the period first.', 'err');
   if (!label) { $('pkName').focus(); return tell('Enter a name for the period, for example "TN April 2022".', 'err'); }
+  SS.busy = true; try { await syncManifest(); } catch (x) {} SS.busy = false;      /* periods saved from another computer count as well */
   if (SS.M.packs.some(p => p.label.toLowerCase() === label.toLowerCase())) return tell('A period with this name already exists.', 'err');
   const pans = reportPans(srcs), gst = DB.sources.filter(x => x.isGst && x.byInv);      /* only reports of this company are saved */
   if (pans.length > 1) return tell('The GST 3.1 reports hold more than one company (PAN ' + pans.join(', ') + '). Nothing was saved.', 'err');
@@ -2403,10 +2421,10 @@ $('pkSave').addEventListener('click', async () => {
     $('status').textContent = 'Encrypting ' + label + '…'; await pause();
     const blob = await seal(SS.K, new Uint8Array(await new Blob(chunks).arrayBuffer())), file = fileOf('p-' + hex(rnd(8)) + '.bin');
     if (Object.keys(BR).length) SS.M.br = JSON.parse(JSON.stringify(BR));    /* the branch addresses are saved with every period */
-    SS.M.packs.push({ file, label, docs: refs.size, rows: done, bytes: blob.size, at: Date.now() });
+    SS.M.packs.push({ file, label, docs: refs.size, rows: done, bytes: blob.size, at: Date.now() }); SS.added.add(file);
     srcs.forEach(s => { s.pack = file; });
     $('pkName').value = ''; tell('The period ' + label + ' is saved.', 'good');
-    publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted' + (Object.keys(SS.M.br || {}).length ? ', together with ' + Object.keys(SS.M.br).length + ' branch addresses' : '') + '. ' + DATA_HINT);
+    publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted' + (Object.keys(SS.M.br || {}).length ? ', together with ' + Object.keys(SS.M.br).length + ' branch addresses' : '') + '.' + listHint() + ' ' + DATA_HINT);
   } catch (x) { tell('The period could not be saved: ' + (x.message || x), 'err'); }
   bar.style.width = '0'; $('status').textContent = ''; SS.busy = false; $('pkSave').disabled = false;
 });
