@@ -509,7 +509,7 @@
         <div class="flt"><span class="hint" id="pdCount"></span></div>
         <div class="listbox"><table class="sg"><thead><tr><th class="rn">#</th><th>Period</th><th style="width:130px">Documents</th><th style="width:110px" class="admcol">Size</th><th style="width:150px">Added</th><th style="width:130px">Status</th></tr></thead><tbody id="pdBody"></tbody></table></div>
         <div class="impbar"><div id="pdBar"></div></div><div id="pdMsg" class="pmsg"></div>
-        <div class="btnrow"><span><button class="sbtn def" id="pdLoad">Open Period</button><button class="sbtn" data-cmd="v:invoice">A/R Invoice</button><button class="sbtn" data-cmd="closewin">Cancel</button></span><span><button class="sbtn admin-site" id="pdRemove">Remove Period</button></span></div>
+        <div class="btnrow"><span><button class="sbtn def" id="pdLoad">Open Period</button><button class="sbtn" data-cmd="v:invoice">A/R Invoice</button><button class="sbtn" data-cmd="closewin">Cancel</button></span><span><button class="sbtn admin-site" id="pdConvert">Convert Period</button><button class="sbtn admin-site" id="pdRemove">Remove Period</button></span></div>
       </div>
     </section>
 
@@ -1628,14 +1628,14 @@ function isCredit(ref) {                                                  /* qui
   return false;
 }
 function allRefs() {                                                      /* every document number, sorted: used by the record arrows */
-  if (!DB.order) { const s = new Set(); DB.sources.forEach(x => { if (x.byInv) for (const k of x.byInv.keys()) s.add(k); }); DB.order = [...s].sort(); }
+  if (!DB.order) { const s = new Set(); DB.sources.forEach(x => { if (x.byInv && !x.part) for (const k of x.byInv.keys()) s.add(k); }); DB.order = [...s].sort(); }
   return DB.order;
 }
 /* documents matching the given texts (* is a wildcard; without it the text may appear anywhere) */
 function scan(c, limit) {
   const mk = t => { t = (t || '').trim(); return t ? new RegExp(t.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*'), 'i') : null; };
   const rn = mk(c.no), rc = mk(c.cust), rm = mk(c.name), hit = new Set(), rows = [];
-  const srcs = DB.sources.filter(s => s.byInv).sort((a, b) => b.rich - a.rich);
+  const srcs = DB.sources.filter(s => s.byInv && !s.part).sort((a, b) => b.rich - a.rich);      /* lists and browsing use whole periods only, not single documents fetched by a search */
   for (const s of srcs) { const f = s.f;
     for (const [ref, list] of s.byInv) {
       if (hit.has(ref)) continue;
@@ -1654,7 +1654,10 @@ function scan(c, limit) {
 const rowHtml = (r, i) => '<tr class="pick' + (i ? '' : ' sel') + '" data-ref="' + esc(r.ref) + '"><td class="rn">' + (i + 1) + '</td><td>' + esc(r.ref) + '</td><td>' + esc(r.date) + '</td><td>' + esc(r.code) + '</td><td>' + esc(r.name) +
   '</td><td>' + esc(r.whs) + '</td><td>' + (r.credit ? 'Credit Memo' : 'Invoice') + '</td></tr>';
 const countText = (r, limit) => r.total > limit ? 'Showing the first ' + limit + ' of ' + r.total.toLocaleString() + ' documents: narrow the search.' : r.total.toLocaleString() + ' document' + (r.total === 1 ? '' : 's');
-const needData = () => { if (loaded('gst').length + loaded('sales').length) return false; say('No data available.', true); return true; };
+const needData = () => { if (loaded('gst').length + loaded('sales').length || (SITE && onDemand())) return false; say(SITE && SS.M && SS.M.packs.length ? 'To search, ' + OPEN_HINT : 'No data available.', true); return true; };
+const browseable = () => DB.sources.some(s => s.byInv && !s.part);          /* a whole period (or an imported report) is open */
+const OPEN_HINT = 'open the period first: Administration &rarr; Posting Periods.';
+let finding = false;
 
 function openNumber(q) {
   const docs = findInvoice(q); if (!docs) return false;
@@ -1663,19 +1666,26 @@ function openNumber(q) {
 function choose(res, title) {
   $('mdTitle').textContent = title; $('mdBody').innerHTML = res.rows.map(rowHtml).join(''); $('mdCount').textContent = countText(res, 300); $('modal').hidden = false; setTimeout(() => $('mdChoose').focus(), 0);
 }
-function doFind(src) {
-  if (needData()) return;
+function doFind(src, fetched) {
+  if (needData() || finding) return;
   const val = id => $(id).value.trim(), shown = curV ? [curV.h.ref, clean(curV.h.gstNo), clean(curV.h.docNum)] : [];
   let no = /^f-(ref|no|seq)$/.test(src || '') ? val(src) : src ? '' : ['f-ref', 'f-no', 'f-seq'].map(val).find(x => x && !shown.includes(x.toUpperCase())) || '';
   const cust = curV ? '' : val('f-cust'), name = curV ? '' : val('f-name'), type = creditMode ? 'credit' : '';
+  const lazy = SITE && partial();                                         /* periods that are not open as a whole: a number is fetched when it is searched */
   if (no) {
+    if (lazy && fetched !== true && !/\*/.test(no)) {                       /* always asked, so that every period with this number answers */
+      finding = true; say('Searching&hellip;');
+      return void demand(no).then(() => { finding = false; say(''); doFind(src, true); }, () => { finding = false; say('The search could not be completed. Check the connection and try again.', true); });
+    }
     if (!/\*/.test(no) && openNumber(no)) return;
+    if (lazy && !browseable()) return say(/\*/.test(no) ? 'To search with *, ' + OPEN_HINT : 'No matching records found for <b>' + esc(no) + '</b>.' + closedHint(), true);
     const res = scan({ no, type }, 300);
-    if (!res.total) return say('No matching records found for <b>' + esc(no) + '</b>.', true);
+    if (!res.total) return say('No matching records found for <b>' + esc(no) + '</b>.' + (lazy ? closedHint() : ''), true);
     if (res.total === 1) return void openNumber(res.rows[0].ref);
     return choose(res, 'List of documents matching "' + no + '"');
   }
   if (!cust && !name) { say('Type an invoice number in Customer Ref. No. (or a customer code or name) and press Enter.', 'warn'); $('f-ref').focus(); return; }
+  if (lazy && !browseable()) return say('To search by customer or name, ' + OPEN_HINT, 'warn');
   const res = scan({ cust, name, type }, 300);
   if (!res.total) return say('No matching records found for that customer.', true);
   if (res.total === 1) return void openNumber(res.rows[0].ref);
@@ -1683,6 +1693,7 @@ function doFind(src) {
 }
 function nav(where) {
   if (needData()) return;
+  if (SITE && !browseable()) return say('To move from document to document, ' + OPEN_HINT, 'warn');
   const o = allRefs(), dir = where === 'first' || where === 'next' ? 1 : -1; let i;
   if (where === 'first') i = 0; else if (where === 'last') i = o.length - 1;
   else if (!curV) i = dir > 0 ? 0 : o.length - 1;
@@ -1809,7 +1820,7 @@ for (const id of ['mdBody', 'lsBody']) {
 $('mdChoose').addEventListener('click', () => chooseSel($('mdBody'))); $('lsChoose').addEventListener('click', () => chooseSel($('lsBody')));
 $('mdClose').addEventListener('click', () => { $('modal').hidden = true; }); $('mdX').addEventListener('click', () => { $('modal').hidden = true; });
 function runList() {
-  if (!(loaded('gst').length + loaded('sales').length)) { $('lsBody').innerHTML = ''; $('lsCount').textContent = 'No data available.'; return; }
+  if (!browseable()) { $('lsBody').innerHTML = ''; $('lsCount').innerHTML = SITE && onDemand() ? 'To list documents, ' + OPEN_HINT : 'No data available.'; return; }
   const res = scan({ no: $('lsNo').value, name: $('lsName').value, cust: $('lsCust').value, type: $('lsType').value }, 300);
   $('lsBody').innerHTML = res.rows.map(rowHtml).join(''); $('lsCount').textContent = countText(res, 300);
 }
@@ -1949,7 +1960,7 @@ async function importFiles(input) {
 document.querySelectorAll('.imp').forEach(i => i.addEventListener('change', () => importFiles(i)));
 function clearData() {
   if (!confirm('Remove all imported reports from this session?\n\nSaved branch addresses and the login are kept.')) return;
-  DB.sources = []; DB.gstNos = new Map(); DB.docNos = new Map(); DB.order = null;
+  DB.sources = []; DB.gstNos = new Map(); DB.docNos = new Map(); DB.order = null; PX.clear();
   if (view === 'invoice') findMode(); else { current = null; curV = null; }
   refreshSlots(); if (view === 'list') runList();
   $('impMsg').className = ''; $('impMsg').textContent = 'Imported data cleared. Saved branch addresses are kept.';
@@ -2111,7 +2122,7 @@ async function syncManifest() {
   for (const c in mine) if (JSON.stringify(mine[c]) !== JSON.stringify(SS.base.br[c])) br[c] = mine[c];
   for (const k of ['company', 'pan', 'layout']) if ((SS.M[k] || '') === (SS.base[k] || '')) SS.M[k] = L[k];
   SS.M.packs = L.packs.filter(p => !SS.removed.has(p.file)).concat(SS.M.packs.filter(p => SS.added.has(p.file) && !have.has(p.file)));
-  SS.M.br = br; SS.base = baseOf(L);
+  SS.M.br = br; SS.base = baseOf(L); sortPacks();
   for (const c in br) if (!BR[c]) BR[c] = br[c];
   COMPANY_PAN = SS.M.pan || ''; LAYOUT = +SS.M.layout === 2 ? 2 : 1;
   if (view === 'periods') renderPeriods();
@@ -2311,7 +2322,8 @@ function siteEnter() {
   document.body.classList.toggle('admin', isAdmin());
   $('lgMsg').textContent = '';
   enterApp({ company: SS.M.company, user: SS.me.id, pan: SS.M.pan || '', layout: SS.M.layout });
-  if (!view && SS.M.packs.length && !DB.sources.some(s => s.byInv)) openView('periods');
+  sortPacks(); SS.M.packs.forEach(p => { if (p.v === 2) packIndex(p).catch(() => {}); });      /* the small index of every period, ready for the first search */
+  if (!view && SS.M.packs.length && !DB.sources.some(s => s.byInv)) openView(SS.M.packs.every(p => p.v === 2) ? 'invoice' : 'periods');
 }
 async function sitePassword() {                                           /* the Ultra Administrator changes its own password */
   const a = $('pwOld').value, b = $('pwNew').value;
@@ -2327,16 +2339,138 @@ async function sitePassword() {                                           /* the
   } finally { SS.busy = false; }
 }
 
-/* ---------- posting periods: open the data of a period ---------- */
+
+/* ---------- periods that open one document at a time ----------
+   A period file is: 4 bytes mark, 8 random bytes, the length of the index, the index, then the parts.
+   Every document is in exactly one part, chosen by its number, and every part is compressed and encrypted on its own
+   (the part number is in the nonce, so parts cannot be swapped). A search reads the index once and then only the part
+   that holds the number; a part also lists the other numbers (GST invoice number, document number) that lead to a document. */
+const PACK2 = [77, 66, 53, 2], IDX_NO = 0xffffffff, PX = new Map();
+const onDemand = () => !!SS.M && SS.M.packs.some(p => p.v === 2);
+const partial = () => !!SS.M && SS.M.packs.some(p => p.v === 2 && !isOpen(p));
+const closedHint = () => { const c = SS.M ? SS.M.packs.filter(p => p.v !== 2 && !isOpen(p)) : []; return c.length ? ' Not searched: ' + c.map(p => esc(p.label)).join(', ') + ' (open ' + (c.length === 1 ? 'it' : 'them') + ' in Posting Periods).' : ''; };
+const sortPacks = () => { if (SS.M) SS.M.packs.sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true, sensitivity: 'base' })); };
+function partOf(salt, n, key) {
+  let h = (0x811c9dc5 ^ salt) | 0;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+  return (h >>> 0) % n;
+}
+const pipe = async (bytes, tr) => { const w = tr.writable.getWriter(); w.write(bytes); w.close(); return new Uint8Array(await new Response(tr.readable).arrayBuffer()); };
+const gzip = b => pipe(b, new CompressionStream('gzip')), gunzip = b => pipe(b, new DecompressionStream('gzip'));
+const headOf = s => ({ kind: s.kind, header: s.fields.map(fn => FIELDS[!s.isGst && fn === 'ref' ? 'gstNo' : fn][0]) });
+async function buildPack(srcs, progress) {
+  const rows = srcs.reduce((a, s) => a + s.rows, 0), salt = new DataView(rnd(4).buffer).getUint32(0), base = rnd(8);
+  let n = 16; while (n < 4096 && n * 900 < rows) n *= 2;
+  const parts = Array.from({ length: n }, () => ({ r: srcs.map(() => []), a: new Map() })), refs = new Set();
+  const alias = (num, ref) => { num = keyOf(num); if (!num || num === ref) return; const m = parts[partOf(salt, n, num)].a, c = m.get(num); if (!c) m.set(num, [ref]); else if (!c.includes(ref)) c.push(ref); };
+  srcs.forEach((s, si) => { for (const [ref, list] of s.byInv) {
+    refs.add(ref); const to = parts[partOf(salt, n, ref)].r[si];
+    for (const v of list) { to.push(v); if (s.isGst) alias(v[s.f.gstNo], ref); if (s.f.docNum != null) alias(v[s.f.docNum], ref); }
+  } });
+  const out = [], offs = [0]; let at = 0;
+  for (let i = 0; i < n; i++) {
+    const P = parts[i]; parts[i] = null;
+    if (P.r.some(x => x.length) || P.a.size) {
+      const plain = await gzip(te.encode(JSON.stringify({ r: P.r, a: Object.fromEntries(P.a) })));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: frameIv(base, i), additionalData: new Uint8Array([3]) }, SS.K, plain));
+      out.push(ct); at += ct.length;
+    }
+    offs.push(at);
+    if (i % 8 === 7) { progress((i + 1) / n); await pause(); }
+  }
+  const idx = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: frameIv(base, IDX_NO), additionalData: new Uint8Array([2]) }, SS.K,
+    te.encode(JSON.stringify({ v: 2, salt, n, heads: srcs.map(headOf), offs }))));
+  const hd = new Uint8Array(16); hd.set(PACK2); hd.set(base, 4); new DataView(hd.buffer).setUint32(12, idx.length);
+  return { blob: new Blob([hd, idx].concat(out), { type: 'application/octet-stream' }), docs: refs.size, rows };
+}
+/* bytes from..to of a period file. Where the server cannot send a piece of a file, the file is read once, whole, and kept for the following searches */
+async function fetchPart(file, from, to, hold) {
+  if (hold.whole) return hold.whole.subarray(from, to);
+  let r = null;
+  try { r = await fetch(DATA_URL + file, { headers: { Range: 'bytes=' + from + '-' + (to - 1) } }); } catch (x) {}
+  if (r && r.status === 206) return new Uint8Array(await r.arrayBuffer());
+  if (!r || !r.ok) r = await fetch(DATA_URL + file);
+  if (!r.ok) throw new Error('the file of this period is not in the data folder (' + r.status + ').');
+  hold.whole = new Uint8Array(await r.arrayBuffer()); return hold.whole.subarray(from, to);
+}
+function packIndex(p) {
+  let x = PX.get(p.file);
+  if (!x) { x = { hold: {}, got: new Set(), al: new Map(), busy: new Map(), srcs: null, ready: null }; PX.set(p.file, x); }
+  if (!x.ready) x.ready = (async () => {
+    if (p.file.indexOf(SS.code + '.') !== 0) throw new Error('this period belongs to another company.');
+    let hd = await fetchPart(p.file, 0, 65536, x.hold);
+    if (hd.length < 16 || PACK2.some((m, i) => hd[i] !== m)) throw new Error('The file is not valid.');
+    const len = new DataView(hd.buffer, hd.byteOffset + 12, 4).getUint32(0);
+    if (hd.length < 16 + len) hd = await fetchPart(p.file, 0, 16 + len, x.hold);
+    x.base = hd.slice(4, 12); x.at = 16 + len;
+    try { x.I = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: frameIv(x.base, IDX_NO), additionalData: new Uint8Array([2]) }, SS.K, hd.subarray(16, 16 + len)))); }
+    catch (e) { throw new Error('The file cannot be opened: it is damaged or belongs to another company.'); }
+    return x;
+  })().catch(e => { x.ready = null; throw e; });
+  return x.ready;
+}
+function packSources(p, x) {                                              /* the reports of the period, filled as parts arrive */
+  if (!x.srcs || x.srcs.some(s => !DB.sources.includes(s.src))) {
+    x.got.clear(); x.al.clear();
+    x.srcs = x.I.heads.map(m => { const sink = openSource(m.header, p.label + (m.kind === 'gst' ? '' : ' ·')), src = DB.sources[DB.sources.length - 1]; src.pack = p.file; src.part = true; src.sg = null; return { sink, src }; });
+  }
+  return x.srcs;
+}
+function loadPart(p, x, i) {
+  packSources(p, x);
+  if (x.got.has(i)) return Promise.resolve();
+  let job = x.busy.get(i);
+  if (!job) {
+    job = (async () => {
+      const a = x.I.offs[i], b = x.I.offs[i + 1]; let obj = { r: [], a: {} };
+      if (b > a) {
+        const ct = await fetchPart(p.file, x.at + a, x.at + b, x.hold); let pt;
+        try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: frameIv(x.base, i), additionalData: new Uint8Array([3]) }, SS.K, ct); }
+        catch (e) { throw new Error('The file cannot be opened: it is damaged or belongs to another company.'); }
+        obj = JSON.parse(td.decode(await gunzip(new Uint8Array(pt))));
+      }
+      const S = packSources(p, x); if (x.got.has(i)) return;
+      (obj.r || []).forEach((rows, k) => { if (!rows || !rows.length || !S[k]) return; const s = S[k]; s.src.sg = new Map(); for (const row of rows) s.sink(row); s.src.finish(); });
+      x.al.set(i, obj.a || {}); x.got.add(i); DB.order = null;
+    })().finally(() => x.busy.delete(i));
+    x.busy.set(i, job);
+  }
+  return job;
+}
+async function demand(no) {                                               /* fetch the documents with this number from every period that is not open as a whole */
+  const q = keyOf(no); if (!q || !SS.M) return;
+  await Promise.all(SS.M.packs.filter(p => p.v === 2 && !isOpen(p)).map(async p => {
+    const x = await packIndex(p), at = k => partOf(x.I.salt, x.I.n, k);
+    await loadPart(p, x, at(q));
+    const t = (x.al.get(at(q)) || {})[q];
+    if (t) await Promise.all([].concat(t).slice(0, 80).map(ref => loadPart(p, x, at(ref))));
+  }));
+}
+async function loadPack2(p, progress) {                                   /* the whole period: for the document list and the record arrows */
+  const x = await packIndex(p);
+  if (!x.hold.whole) {
+    const res = await fetch(DATA_URL + p.file); if (!res.ok) throw new Error('the file of this period is not in the data folder (' + res.status + ').');
+    const total = +res.headers.get('content-length') || p.bytes || 1, rd = res.body.getReader(), chunks = []; let got = 0;
+    for (;;) { const r = await rd.read(); if (r.done) break; chunks.push(r.value); got += r.value.length; progress(Math.min(0.6, got / total * 0.6)); }
+    x.hold.whole = new Uint8Array(await new Blob(chunks).arrayBuffer());
+  }
+  for (let i = 0; i < x.I.n; i++) { await loadPart(p, x, i); if (i % 8 === 7) { progress(0.6 + 0.4 * (i + 1) / x.I.n); await pause(); } }
+  packSources(p, x).forEach(s => { s.src.part = false; }); x.hold.whole = null;
+}
+
+/* ---------- posting periods ---------- */
 let pdSel = 0;
-const isOpen = p => DB.sources.some(s => s.pack === p.file);
+const isOpen = p => DB.sources.some(s => s.pack === p.file && !s.part);     /* open as a whole */
 const pdMsg = (t, cls) => { const m = $('pdMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
 function renderPeriods() {
   const P = SS.M ? SS.M.packs : []; if (pdSel >= P.length) pdSel = Math.max(0, P.length - 1);
   $('pdBody').innerHTML = P.map((p, i) => '<tr class="pick' + (i === pdSel ? ' sel' : '') + '" data-i="' + i + '"><td class="rn">' + (i + 1) + '</td><td>' + esc(p.label) + '</td><td class="n">' + Number(p.docs || 0).toLocaleString() +
-    '</td><td class="n admcol">' + fmtSize(p.bytes || 0) + '</td><td>' + (p.at ? new Date(p.at).toLocaleDateString('en-GB') : '') + '</td><td>' + (isOpen(p) ? '✓ Open' : '') + '</td></tr>').join('');
-  $('pdCount').textContent = P.length ? P.length + (P.length === 1 ? ' period' : ' periods') + '. Select a period and choose Open Period.' : 'No periods are available yet.';
-  $('pdLoad').disabled = $('pdRemove').disabled = !P.length || SS.busy;
+    '</td><td class="n admcol">' + fmtSize(p.bytes || 0) + '</td><td>' + (p.at ? new Date(p.at).toLocaleDateString('en-GB') : '') + '</td><td>' + (isOpen(p) ? '✓ Open' : p.v === 2 ? 'Ready' : 'Not open') + '</td></tr>').join('');
+  $('pdCount').textContent = !P.length ? 'No periods are available yet.' : P.length + (P.length === 1 ? ' period. ' : ' periods. ') +
+    (P.every(p => p.v === 2) ? 'A document is found directly by its number in A/R Invoice. Open a period only to list its documents or to move from one to the next.'
+      : P.some(p => p.v === 2) ? 'Periods marked "Ready" are searched directly in A/R Invoice; the others must be opened first.' : 'Select a period and choose Open Period.');
+  $('pdLoad').disabled = $('pdRemove').disabled = $('pdConvert').disabled = !P.length || SS.busy;
 }
 $('pdBody').addEventListener('click', e => { const tr = e.target.closest('tr.pick'); if (!tr || SS.busy) return; pdSel = +tr.dataset.i; renderPeriods(); });
 $('pdBody').addEventListener('dblclick', e => { if (e.target.closest('tr.pick')) openPeriod(); });
@@ -2347,10 +2481,10 @@ async function openPeriod() {
   SS.busy = true; renderPeriods(); pdMsg('Opening ' + p.label + '…');
   const bar = $('pdBar'), before = DB.sources.length;
   try {
-    await loadPack(p, f => { bar.style.width = (f * 100).toFixed(1) + '%'; });
+    await (p.v === 2 ? loadPack2 : loadPack)(p, f => { bar.style.width = (f * 100).toFixed(1) + '%'; });
     DB.order = null; pdMsg(p.label + ' is open.', 'good');
   } catch (x) {
-    DB.sources.length = before; DB.order = null; rebuildAliases();
+    if (p.v !== 2) { DB.sources.length = before; rebuildAliases(); } DB.order = null;
     pdMsg('Could not open ' + p.label + (isAdmin() ? ': ' + (x.message || x) : '. Ask the administrator.'), 'err');
   }
   bar.style.width = '0'; SS.busy = false; refreshSlots(); renderPeriods(); refreshCmds();
@@ -2389,6 +2523,25 @@ $('pdRemove').addEventListener('click', async () => {
   publish([await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is removed from the list.' + listHint() + ' ' + DATA_HINT + ' Then delete the file <b>' + esc(p.file) + '</b> from the data folder.');
 });
 
+/* a period saved in the first form (one block, opened as a whole) is written again in the form that is searched directly */
+$('pdConvert').addEventListener('click', async () => {
+  const p = SS.M && SS.M.packs[pdSel]; if (!p || !isAdmin() || SS.busy) return;
+  if (p.v === 2) return pdMsg(p.label + ' is already searched directly. Nothing to convert.', 'good');
+  if (!isOpen(p)) await openPeriod();
+  if (!isOpen(p) || SS.busy) return;
+  SS.busy = true; renderPeriods(); const bar = $('pdBar');
+  try {
+    const srcs = DB.sources.filter(s => s.pack === p.file && s.byInv);
+    const made = await buildPack(srcs, f => { bar.style.width = (f * 100).toFixed(1) + '%'; pdMsg('Converting ' + p.label + '… ' + Math.round(f * 100) + '%'); });
+    const file = fileOf('p-' + hex(rnd(8)) + '.bin'), old = p.file, i = SS.M.packs.indexOf(p);
+    SS.M.packs[i] = { file, label: p.label, v: 2, docs: made.docs, rows: made.rows, bytes: made.blob.size, at: p.at || Date.now() };
+    SS.removed.add(old); SS.added.add(file); srcs.forEach(s => { s.pack = file; });
+    pdMsg(p.label + ' is converted.', 'good');
+    publish([{ name: file, blob: made.blob }, await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is converted: its documents are now found directly by their number.' + listHint() + ' ' + DATA_HINT + ' Then delete the old file <b>' + esc(old) + '</b> from the data folder.');
+  } catch (x) { pdMsg('Could not convert ' + p.label + ': ' + (x.message || x), 'err'); }
+  bar.style.width = '0'; SS.busy = false; renderPeriods();
+});
+
 /* ---------- Ultra Administrator: save the imported reports as a period ---------- */
 $('pkSave').addEventListener('click', async () => {
   const m = $('impMsg'), tell = (t, cls) => { m.className = cls || ''; m.textContent = t; };
@@ -2407,21 +2560,12 @@ $('pkSave').addEventListener('click', async () => {
   }
   if (pans.length && !SS.M.pan) { SS.M.pan = COMPANY_PAN = pans[0]; }       /* from now on this company accepts this PAN only */
   SS.busy = true; $('pkSave').disabled = true;
-  const bar = $('progress'), total = srcs.reduce((a, s) => a + s.rows, 0) || 1;
+  const bar = $('progress');
   try {
-    const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(), chunks = [];
-    const pump = (async () => { const r = cs.readable.getReader(); for (;;) { const x = await r.read(); if (x.done) break; chunks.push(x.value); } })();
-    let out = '', done = 0; const refs = new Set();
-    const flush = async () => { if (!out) return; await w.write(te.encode(out)); out = ''; bar.style.width = (done / total * 90).toFixed(1) + '%'; $('status').textContent = 'Saving ' + label + '… ' + Math.round(done / total * 90) + '%'; await pause(); };
-    for (const s of srcs) {
-      out += JSON.stringify({ kind: s.kind, header: s.fields.map(fn => FIELDS[!s.isGst && fn === 'ref' ? 'gstNo' : fn][0]) }) + '\n';
-      for (const [ref, list] of s.byInv) { refs.add(ref); for (const v of list) { out += JSON.stringify(v) + '\n'; done++; } if (out.length > 1 << 20) await flush(); }
-    }
-    await flush(); await w.close(); await pump;
-    $('status').textContent = 'Encrypting ' + label + '…'; await pause();
-    const blob = await seal(SS.K, new Uint8Array(await new Blob(chunks).arrayBuffer())), file = fileOf('p-' + hex(rnd(8)) + '.bin');
+    const made = await buildPack(srcs, f => { bar.style.width = (f * 100).toFixed(1) + '%'; $('status').textContent = 'Saving ' + label + '… ' + Math.round(f * 100) + '%'; });
+    const blob = made.blob, file = fileOf('p-' + hex(rnd(8)) + '.bin');
     if (Object.keys(BR).length) SS.M.br = JSON.parse(JSON.stringify(BR));    /* the branch addresses are saved with every period */
-    SS.M.packs.push({ file, label, docs: refs.size, rows: done, bytes: blob.size, at: Date.now() }); SS.added.add(file);
+    SS.M.packs.push({ file, label, v: 2, docs: made.docs, rows: made.rows, bytes: blob.size, at: Date.now() }); SS.added.add(file); sortPacks();
     srcs.forEach(s => { s.pack = file; });
     $('pkName').value = ''; tell('The period ' + label + ' is saved.', 'good');
     publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted' + (Object.keys(SS.M.br || {}).length ? ', together with ' + Object.keys(SS.M.br).length + ' branch addresses' : '') + '.' + listHint() + ' ' + DATA_HINT);
