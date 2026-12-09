@@ -25,7 +25,9 @@
   .mb { background: none; border: 0; color: #fff; font-size: 14px; padding: 6px 9px 7px; white-space: nowrap; }
   .mb:hover:not(:disabled), .mb.open { background: #7d7d7d; }
   .mb:disabled { color: #fff; }
-  #capt { margin-left: 11%; font-weight: bold; font-size: 15px; text-decoration: underline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* company | user: in the middle of the window; on a narrow window it follows the menus instead of covering them */
+  #capt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 1080px); font-weight: bold; font-size: 15px; text-decoration: underline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1279px) { #capt { position: static; transform: none; max-width: calc(100vw - 600px); margin-left: 4%; } }
   .dd { position: absolute; top: 31px; min-width: 215px; padding: 3px 0; background: #f4f4f4; border: 1px solid #6e6e6e; box-shadow: 3px 4px 9px rgba(0,0,0,.3); z-index: 41; max-height: calc(100vh - 8px); overflow-y: auto; }
   .dd button { display: grid; grid-template-columns: 26px 1fr auto 12px; align-items: center; column-gap: 12px; width: 100%; min-height: 27px; padding: 2px 8px 2px 5px; text-align: left;
                background: none; border: 0; color: #111; font-size: 14px; white-space: nowrap; }
@@ -48,7 +50,7 @@
   .tsep { flex: none; width: 14px; }
   .locked #toolbar > * { visibility: hidden; }
   #desk { position: relative; min-height: 0; overflow: hidden; background: #fbfbfb; }
-  #statusbar { display: grid; grid-template-columns: minmax(220px, 5fr) 104px 1.6fr 1.4fr 128px; gap: 0 12px; align-items: center; padding: 6px 10px 6px; background: #f3f3f3; border-top: 3px solid #cdcdcd; }
+  #statusbar { display: grid; grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr); gap: 0 12px;                 /* date and time in the middle of the window */ align-items: center; padding: 6px 10px 6px; background: #f3f3f3; border-top: 3px solid #cdcdcd; }
   .sb2 { display: grid; grid-template-rows: 18px 18px; gap: 4px; min-width: 0; }
   .sbar { position: relative; height: 18px; padding: 0 5px; border: 1px solid #bcbcbc; border-radius: 2px; background: linear-gradient(#e3e3e3, #f1f1f1); font-size: 12px; line-height: 16px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -61,7 +63,7 @@
   #impMsg { min-height: 20px; margin-top: 2px; }
   #impMsg.err { color: #c4281c; } #impMsg.good { color: #1d6b2f; }
   .sbclock { text-align: center; font-size: 12.5px; line-height: 22px; }
-  .mark { justify-self: end; display: block; height: 29px; }
+  .sbright { display: grid; grid-template-columns: 1.6fr 1.4fr; gap: 0 12px; min-width: 0; }
 
   /* ---------- windows ---------- */
   #mainmenu > .wt, .view.small > .wt { cursor: move; user-select: none; touch-action: none; }
@@ -603,9 +605,7 @@
   <div id="statusbar">
     <div class="sb2"><div class="sbar" id="sbhelp"></div><div class="sbar" id="sbmsg"></div></div>
     <div class="sbclock"><div id="sbDate"></div><div id="sbTime"></div></div>
-    <div class="sb2"><div class="sbar"></div><div class="sbar"></div></div>
-    <div class="sb2"><div class="sbar"></div><div class="sbar"></div></div>
-    <div class="mark"></div>
+    <div class="sbright"><div class="sb2"><div class="sbar"></div><div class="sbar"></div></div><div class="sb2"><div class="sbar"></div><div class="sbar"></div></div></div>
   </div>
 </div>
 
