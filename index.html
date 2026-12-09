@@ -291,17 +291,16 @@
   .p2 .it .g .c { text-align: center; } .p2 .it .g .r { text-align: right; }
   .p2 .it .g .ds { padding-left: 2pt; overflow-wrap: anywhere; }
   .p2 .it .s { position: relative; box-sizing: border-box; height: 11.2pt; padding-top: 0.7pt; font-size: 5.8pt; line-height: 7pt; white-space: nowrap; }
-  .p2 .it .s:has(> [contenteditable]:empty):not(:focus-within) { height: 0; padding: 0; }
-  .p2 .it .s > [contenteditable]:empty:not(:focus) { position: absolute; left: -17pt; top: -9pt; width: 13pt; height: 8pt; padding: 0; overflow: hidden; font-size: 6pt; }
+  .p2 .it .s:has(> [contenteditable]:empty) { height: 0; padding: 0; }
+  .p2 .it .s > [contenteditable]:empty { display: none; }
   .p2 .rem2 { font-size: 7.45pt; line-height: 10.8pt; white-space: normal; width: 222pt; max-height: 32.4pt; overflow: hidden; }
   .p2 .pay2 { width: 80pt; text-align: center; }
   .p2 .twice { text-shadow: 0.25pt 0 0 currentColor; }                      /* struck twice, as on the original form */
-  @media print { .p2 .it .s > [contenteditable]:empty { display: none; } }
   /* fields not available in the data: editable, marked on screen only */
   [contenteditable] { outline: none; }
-  @media screen { [contenteditable]:empty { background: #fff7d6; outline: 1px dashed #d4a514; padding: 0 2mm; }
-                  [contenteditable]:empty::before { content: attr(data-ph); color: #a16207; font-weight: normal; }
-                  [contenteditable]:focus { background: #eef6ff; } }
+  @media screen { #brBody [contenteditable]:empty { background: #fff7d6; outline: 1px dashed #d4a514; padding: 0 2mm; }      /* the address column of the branch list */
+                  #brBody [contenteditable]:empty::before { content: attr(data-ph); color: #a16207; font-weight: normal; }
+                  #brBody [contenteditable]:focus { background: #eef6ff; } }
 
   @page { size: A4; margin: 0; }
   @media print {
@@ -618,7 +617,7 @@
     <label><input type="checkbox" id="dup" checked> Duplicate copy</label>
     <label>Zoom <select id="pvZoom"><option value="fit" selected>Whole page</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
     <button class="sbtn" id="pvClose" style="min-width:90px">Close</button>
-    <span class="sp">Yellow boxes can be typed into before printing. In the print dialog choose paper A4, margins None.</span>
+    <span class="sp">In the print dialog choose paper A4, margins None.</span>
   </div>
   <div id="pvscroll"><div id="out"></div></div>
 </div>
@@ -1033,7 +1032,7 @@ function qrSvg(text) {
   } catch (e) { return ''; }
 }
 
-const ed = (v, ph, attrs) => '<span contenteditable="true" spellcheck="false"' + (ph ? ' data-ph="' + esc(ph) + '"' : '') + (attrs || '') + '>' + esc(v) + '</span>';
+const ed = (v, ph, attrs) => '<span contenteditable="false"' + (attrs || '') + '>' + esc(v) + '</span>';
 
 /* The reports store the customer address as  "<area / landmark, town, alternate phone> <door no and street> <City>-<PIN> IN"
    (the SSRS report puts "<City>-<PIN>" and "IN" on lines of their own).
@@ -1271,7 +1270,7 @@ function address2(raw, mobile, pin) {
 }
 /* the original form breaks lines only at spaces (never after "-" or "/"), so such words are kept whole */
 const words2 = s => esc(s).split(/([ \n]+)/).map(w => /[^A-Za-z0-9 \n]/.test(w) && !/^[ \n]+$/.test(w) ? '<span class="w">' + w + '</span>' : w).join('');
-const ed2 = (v, ph) => '<span contenteditable="true" spellcheck="false"' + (ph ? ' data-ph="' + esc(ph) + '"' : '') + '>' + words2(v) + '</span>';
+const ed2 = v => '<span contenteditable="false">' + words2(v) + '</span>';            /* a field that may be empty: shown as it prints */
 const BODY2_PT = 119;                                                       /* room for item lines between the heading row and the totals */
 function paginate2(blocks) {
   const box = document.createElement('div');
