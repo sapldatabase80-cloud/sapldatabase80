@@ -1870,7 +1870,11 @@ function foreignCompany(s) {
     return '';
   }
   const gst = DB.sources.filter(x => x.isGst && x.byInv);
-  return gst.length && sharedPart(s, gst) < SHARED_MIN ? '"' + s.name + '" does not match the GST 3.1 report that is open: it belongs to another company or another period. It was not imported. (Import the GST 3.1 report of the same period first.)' : '';
+  if (!gst.length || sharedPart(s, gst) >= SHARED_MIN) return '';
+  let hits = 0; for (const ref of s.byInv.keys()) if (gst.some(g => g.byInv.has(ref))) hits++;
+  const names = gst.map(g => g.name), n = v => v.toLocaleString();
+  return '"' + s.name + '" was not imported: ' + (hits ? 'only ' + n(hits) + ' of its ' : 'none of its ') + n(s.byInv.size) + ' invoices ' + (hits === 1 ? 'is' : 'are') + ' in the GST 3.1 ' + (names.length === 1 ? 'report' : 'reports') +
+    ' that ' + (names.length === 1 ? 'is' : 'are') + ' open (' + names.slice(0, 4).join(', ') + (names.length > 4 ? ' and ' + (names.length - 4) + ' more' : '') + '). Import the GST 3.1 report of the same months and the same company first.';
 }
 
 /* ---------- company details ---------- */
