@@ -280,6 +280,7 @@
   .p2 .w { white-space: nowrap; }
   .p2 .ml { white-space: pre-line; overflow: hidden; }
   .p2 .ml [contenteditable] { display: block; }
+  .p2 .ml .top2 { min-height: 19.5pt; }                                     /* street and block: two lines, more when the text needs them */
   .p2 .rule { left: 18pt; width: 559pt; border-top: 0.5pt solid #000; }
   .p2 .rt { left: auto !important; right: 27.5pt; }
   .p2 .hdr2 { left: 18pt; width: 549pt; height: 9.75pt; font-weight: bold; }
@@ -707,6 +708,17 @@ function addAlias(map, n, ref) {                                          /* oth
 /* called with the heading row of a file; returns the function that receives every following row */
 function openSource(header, fileName) {
   const names = header.map(normName);
+  if (names.includes('warehousecode') && names.includes('street')) {    /* branch list with the address in parts: it prints as "Street, Block, City, Zip Ph.No: phone" */
+    const col = (...n) => { for (const x of n) { const i = names.indexOf(x); if (i >= 0) return i; } return -1; };
+    const iC = col('warehousecode'), iP = [col('street'), col('block'), col('city'), col('zipcode', 'pincode', 'zip')], iT = col('phone', 'phoneno', 'telephone'), iS = col('state');
+    const cell = (row, i) => i >= 0 && row[i] != null ? String(row[i]).trim() : '';
+    const src = { name: fileName, kind: 'br', branches: 0 }; DB.sources.push(src);
+    return row => {
+      const code = keyOf(row[iC]); if (!code || !iP.some(i => cell(row, i))) return;
+      const phone = cell(row, iT);
+      BR[code] = { state: keyOf(cell(row, iS)) || (BR[code] || {}).state || '', addr: iP.map(i => cell(row, i)).join(', ') + ' Ph.No:' + (phone ? ' ' + phone : '') }; src.branches++;
+    };
+  }
   if (names.includes('branchcode')) {                                  /* branch address list */
     const iC = names.indexOf('branchcode'), iA = names.indexOf('branchaddress'), iS = names.indexOf('state');
     const src = { name: fileName, kind: 'br', branches: 0 }; DB.sources.push(src);
@@ -719,6 +731,7 @@ function openSource(header, fileName) {
   }
   const fields = [], cols = [], f = {};
   for (const name in FIELDS) for (const n of FIELDS[name]) { const i = names.indexOf(n); if (i >= 0) { f[name] = fields.length; fields.push(name); cols.push(i); break; } }
+  if (f.whs == null && names.includes('deliverywhs') && names.includes('whscode')) { f.whs = fields.length; fields.push('whs'); cols.push(names.indexOf('whscode')); }      /* with both columns, "WhsCode" is the billing branch */
   if (f.gstNo == null) throw new Error('"' + fileName + '": no "GST Invoice No" column was found in the heading row.');
   const isGst = f.refNo != null;
   if (!isGst) { fields[f.gstNo] = 'ref'; f.ref = f.gstNo; delete f.gstNo; }   /* SSRS report: its "GST Invoice No" is the store invoice code */
@@ -734,6 +747,10 @@ function openSource(header, fileName) {
   return row => {
     const v = new Array(n);
     for (let i = 0; i < n; i++) { const x = row[cols[i]]; v[i] = x == null ? '' : x; }
+    if (!isGst && f.rate != null && f.gross != null) {                    /* credit memo rows of some reports have the tax rate and the line total exchanged */
+      const rt = num(v[f.rate]), amt = f.qty != null && f.price != null ? num(v[f.qty]) * num(v[f.price]) : NaN, crd = f.type != null && /credit|return/i.test(v[f.type]);
+      if (rt < 0 || Math.abs(rt) > 100 || (crd && Math.abs(amt - rt) < 0.02 && Math.abs(amt - num(v[f.gross])) > 0.02 && num(v[f.gross]) >= 0 && num(v[f.gross]) <= 100)) { const t = v[f.rate]; v[f.rate] = v[f.gross]; v[f.gross] = t; }
+    }
     if (f.nature != null && /^inward/i.test(v[f.nature])) return;        /* reverse-charge purchases from vendors are not sales invoices */
     let ref;
     if (isGst) { const r = keyOf(v[f.refNo]), g = keyOf(v[f.gstNo]); ref = CODE.test(r) ? r : g; addAlias(DB.gstNos, g, ref); }
@@ -776,11 +793,15 @@ function findInvoice(no) {
     for (const other of found.slice(1)) {
       /* same invoice in both reports: address, mobile, remarks, sales employee and the lines come from the SSRS report;
          tax identity comes from the 3.1 report, which also fills what an SSRS line lacks (HSN, price, item code, document type and number) */
-      const h = other.rows[0], used = new Set(), dk = r => normName(r.desc), near = (a, b) => Math.abs(num(a.gross) - num(b.gross)) < 0.011;
+      const used = new Set(), dk = r => normName(r.desc), near = (a, b) => Math.abs(num(a.gross) - num(b.gross)) < 0.011;
+      /* one number can belong to an invoice and to a credit note, or to two customers: rows are joined within one document only */
+      const crd = r => clean(r.type) === '' ? null : /return|credit/i.test(r.type);
+      const same = (r, o) => { const a = crd(r), b = crd(o), c = keyOf(r.custCode), d = keyOf(o.custCode); return (a == null || b == null || a === b) && (!c || !d || c === d); };
       main.rows.forEach(r => {
-        let j = other.rows.findIndex((o, i) => !used.has(i) && dk(o) === dk(r) && near(o, r));        /* the same line in the other report */
-        if (j < 0) j = other.rows.findIndex((o, i) => !used.has(i) && dk(o) === dk(r));
-        if (j < 0) j = other.rows.findIndex((o, i) => !used.has(i) && near(o, r));
+        const h = other.rows.find(o => same(r, o)); if (!h) return;                               /* this document is not in the other report */
+        let j = other.rows.findIndex((o, i) => !used.has(i) && same(r, o) && dk(o) === dk(r) && near(o, r));        /* the same line in the other report */
+        if (j < 0) j = other.rows.findIndex((o, i) => !used.has(i) && same(r, o) && dk(o) === dk(r));
+        if (j < 0) j = other.rows.findIndex((o, i) => !used.has(i) && same(r, o) && near(o, r));
         const o = j >= 0 ? other.rows[j] : null; if (o) used.add(j);
         for (const k in h) {
           const line = LINE_FIELDS.test(k); if (NO_FILL.test(k)) continue;
@@ -811,7 +832,7 @@ function rowSink(fileName) {
   const fn = row => {
     if (sink) return sink(row);
     const names = row.map(normName);
-    if (names.includes('gstinvoiceno') || names.includes('branchcode')) sink = openSource(row, fileName);
+    if (names.includes('gstinvoiceno') || names.includes('branchcode') || (names.includes('warehousecode') && names.includes('street'))) sink = openSource(row, fileName);
     else if (++seen >= 20) miss();
   };
   fn.done = () => { if (!sink) miss(); };
@@ -942,7 +963,7 @@ const STATES = { JK:['Jammu and Kashmir','01'], HP:['Himachal Pradesh','02'], PB
   OR:['Odisha','21'], OD:['Odisha','21'], CG:['Chhattisgarh','22'], CT:['Chhattisgarh','22'], MP:['Madhya Pradesh','23'], GJ:['Gujarat','24'],
   DD:['Dadra and Nagar Haveli and Daman and Diu','26'], DN:['Dadra and Nagar Haveli and Daman and Diu','26'], MH:['Maharashtra','27'],
   KT:['Karnataka','29'], KA:['Karnataka','29'], GA:['Goa','30'], LD:['Lakshadweep','31'], KL:['Kerala','32'], TN:['Tamil Nadu','33'],
-  PY:['Puducherry','34'], AN:['Andaman and Nicobar Islands','35'], TS:['Telangana','36'], TG:['Telangana','36'], AP:['Andhra Pradesh','37'], LA:['Ladakh','38'] };
+  PY:['Puducherry','34'], AN:['Andaman and Nicobar Islands','35'], TS:['Telangana','36'], TL:['Telangana','36'], TG:['Telangana','36'], AP:['Andhra Pradesh','37'], LA:['Ladakh','38'] };
 const stateOf = code => STATES[String(code || '').trim().toUpperCase()];
 const stateLabel = code => { const s = stateOf(code); return s ? s[0] + ' (' + s[1] + ')' : String(code || ''); };
 const stateNo = code => { const s = stateOf(code); return s ? s[1] : String(code || ''); };
@@ -1229,13 +1250,24 @@ function amountWords(n) {                                                   /* 6
   for (const [d, w] of [[1e9, ' BILLION'], [1e6, ' MILLION'], [1e3, ' THOUSAND'], [1, '']]) { const q = Math.floor(n / d); n %= d; if (q) out.push(h(q) + w); }
   return out.join(' ');
 }
-function addressLines2(raw, mobile, pin) {                                  /* the address lines as they are in the data, then "mobile-" */
-  const L = String(raw == null ? '' : raw).replace(/&amp;/g, '&').replace(/_x000D_/gi, '').replace(/\r/g, '').split('\n').map(x => x.replace(/\s+/g, ' ').trim());
-  while (L.length && (!L[L.length - 1] || /^(IN|INDIA)$/i.test(L[L.length - 1]))) L.pop();
-  while (L.length && !L[0]) L.shift();
-  if (L.length === 1 && pin && L[0].indexOf(pin) < 0) L.push(pin);
-  if (mobile) L.push(mobile + '-');
-  return L.join('\n');
+/* The customer address prints as: street / block / City-PIN / mobile- . A report gives it on lines of its own, or as one line
+   "Street Block City-PIN mobile-" (two spaces where the block is empty; where street and block run together the line is
+   wrapped by the form). Returns the upper part (street and block) and the lower part (City-PIN and mobile). */
+function address2(raw, mobile, pin) {
+  const text = String(raw == null ? '' : raw).replace(/&amp;/g, '&').replace(/_x000D_/gi, '').replace(/\r/g, ''), one = s => s.replace(/\s+/g, ' ').trim();
+  const mob = mobile ? mobile + '-' : '';
+  if (text.indexOf('\n') >= 0) {
+    const L = text.split('\n').map(one);
+    while (L.length && (!L[L.length - 1] || /^(IN|INDIA)$/i.test(L[L.length - 1]))) L.pop();
+    while (L.length && !L[0]) L.shift();
+    const city = L.length > 1 && /-\s*\d{6}$/.test(L[L.length - 1]) ? L.pop() : '';
+    return { top: L.join('\n'), low: [city || (pin && L.join(' ').indexOf(pin) < 0 ? pin : ''), mob].filter(Boolean).join('\n') };
+  }
+  let s = text.replace(/\s+$/, '');
+  if (mobile) { const k = s.lastIndexOf(mobile); if (k >= 0 && /^-?$/.test(s.slice(k + mobile.length).trim())) s = s.slice(0, k).replace(/\s+$/, ''); }
+  const m = /^(.*?)(\S*-\s*\d{6})$/.exec(s);
+  if (!m) return { top: one(s), low: mob };
+  return { top: one(m[1]) + (/\s{2,}$/.test(m[1]) || !one(m[1]) ? '\n' : ''), low: [one(m[2]), mob].filter(Boolean).join('\n') };
 }
 /* the original form breaks lines only at spaces (never after "-" or "/"), so such words are kept whole */
 const words2 = s => esc(s).split(/([ \n]+)/).map(w => /[^A-Za-z0-9 \n]/.test(w) && !/^[ \n]+$/.test(w) ? '<span class="w">' + w + '</span>' : w).join('');
@@ -1256,7 +1288,8 @@ function paginate2(blocks) {
   return pages;
 }
 function renderInvoice2(rows) {
-  const v = buildInvoice(rows), h = v.h, lines = v.lines.slice().sort((a, b) => a.seq - b.seq);
+  const v = buildInvoice(rows), h = v.h;
+  const lines = v.lines.slice().sort((a, b) => (a.serial ? 0 : 1) - (b.serial ? 0 : 1) || a.seq - b.seq);      /* items with a serial number first, then the others, in the order of the report */
   const at = (x, y, html, cls, style) => '<div class="a' + (cls ? ' ' + cls : '') + '" style="left:' + x + 'pt;top:' + (y - 0.9).toFixed(1) + 'pt' + (style ? ';' + style : '') + '">' + html + '</div>';
   const blocks = lines.map((l, i) =>
     '<div class="it"><div class="g"><span class="c">' + (i + 1) + '</span><span class="ds">' + words2(l.name) + '</span><span></span><span>' + esc(l.hsn) + '</span><span class="c">' + esc(l.qty) + '</span>' +
@@ -1267,10 +1300,12 @@ function renderInvoice2(rows) {
   const brAddr = code => (BR[code] && BR[code].addr) || '';
   const brEd = (code, empty) => ed(brAddr(code) || empty || '', code ? 'address of ' + code : 'branch address', code ? ' data-br="' + esc(code) + '"' : '');
   const mobile = clean(h.mobile), pin = (/\d{6}/.exec(String(h.pin)) || [''])[0], listed = BR[keyOf(h.custCode)];
-  const bill = clean(h.billAddr) ? addressLines2(h.billAddr, mobile, pin) : addressLines2((listed && listed.addr) || '', mobile, ''), ship = clean(h.shipAddr) ? addressLines2(h.shipAddr, mobile, pin) : bill;
-  const gstNo = clean(h.gstNo) || v.invNo, docNo = clean(h.docNum) && clean(h.docNum) !== gstNo ? clean(h.docNum) : (v.docNo !== gstNo ? v.docNo : '');
+  const bill = clean(h.billAddr) ? address2(h.billAddr, mobile, pin) : address2((listed && listed.addr) || '', mobile, ''), ship = clean(h.shipAddr) ? address2(h.shipAddr, mobile, pin) : bill;
+  const addr = a => '<div class="top2">' + ed2(a.top, 'street, area') + '</div><div>' + ed2(a.low, 'city - PIN, mobile') + '</div>';
+  const gstNo = clean(h.gstNo) || v.invNo, docNo = clean(h.docNum) || (v.docNo !== gstNo ? v.docNo : '');
   const dt = fmtDate(h.date).replace(/-/g, '/').split(' '), time = clean(h.time) || dt[1] || '';
   const paid = ['cash', 'card', 'cheque'].map(k => num(h[k])), balance = clean(h.balance) !== '' ? num(h.balance) : v.net - paid[0] - paid[1] - paid[2];
+  const hasPay = ['cash', 'card', 'cheque', 'balance'].some(k => clean(h[k]) !== '');       /* without payment columns the four amounts stay empty, to be typed */
   const roundOff = r2(v.net - lines.reduce((t, l) => t + r2(l.total), 0));      /* the net amount less the printed line totals */
   const title = v.title === 'CREDIT NOTE' ? 'CREDIT NOTE' : 'TAX INVOICE (CREDIT)';
   const head = '<span class="hd" style="left:0">Sl.No</span><span class="hd" style="left:77.1pt">Description</span><span class="hd" style="left:184.4pt">HSN</span><span class="hd" style="left:227.2pt">Qty.</span>' +
@@ -1279,36 +1314,42 @@ function renderInvoice2(rows) {
   let html = '';
   for (let p = 0; p < pages; p++) {
     const last = p === pages - 1;
-    html += '<div class="page p2">' +
-      at(392.4, 31.4, 'GSTIN : ' + esc(v.companyGstin), 'b') + at(492.3, 31.4, 'Branch : ' + esc(stateLabel(v.state)), 'b') +
+    html += '<div class="page p2" data-net="' + v.net + '">' +
+      at(392.4, 31.4, 'GSTIN : ' + esc(v.companyGstin) + '    Branch : ' + esc(stateLabel(v.state)), 'b pre') +
       at(424.9, 49.5, ed(title, 'title'), 'b') +
       at(24, 55.5, 'Billed at : ' + brEd(v.whs)) + at(24, 73.5, 'Delivery from : ' + brEd(v.del !== v.whs ? v.del : '', ', , , \u00a0Ph.No:')) +
       at(24, 91.5, 'Cust. GSTIN : ' + esc(v.gstin), 'b') + at(24, 101.2, 'Place of Supply : ' + esc(stateLabel(v.pos)), 'b') +
-      at(24, 120.7, '<b>Bill To Address</b> : <b>' + esc(clean(h.custName)) + '</b>') + at(24, 130.4, ed2(bill, 'customer address'), 'ml', 'width:310pt;max-height:39pt') +
+      at(24, 120.7, '<b>Bill To Address</b> : <b>' + esc(clean(h.custName)) + '</b>') + at(24, 130.4, addr(bill), 'ml', 'width:310pt;max-height:39pt') +
       at(354, 64, 'GST Invoice No', 'b') + at(426, 64, ': ' + esc(gstNo), 'b') +
       at(354, 73.8, 'Date &amp; Time', 'b') + at(426, 73.8, ': ' + esc(dt[0]), 'b') + at(498, 73.8, ed(time, 'time'), 'b') +
       at(354, 83.5, 'Sales Emp') + at(426, 83.5, ': ' + ed(clean(h.emp), 'sales employee')) +
       at(354, 93.3, 'Internal Doc No.') + at(426, 93.3, ': ' + esc(docNo)) +
-      at(354, 109.5, 'Ship To Address :', 'b') + at(354, 119.2, ed2(ship, 'ship-to address'), 'ml', 'width:182pt;max-height:39pt') +
+      at(354, 109.5, 'Ship To Address :', 'b') + at(354, 119.2, addr(ship), 'ml', 'width:182pt;max-height:39pt') +
       '<div class="a rule" style="top:170.8pt"></div><div class="a hdr2" style="top:174.5pt">' + head + '</div><div class="a rule" style="top:186.3pt"></div>' +
       '<div class="a items2' + (v.igst ? ' ig' : '') + '">' + pageBlocks[p].join('') + '</div>' +
       '<div class="a rule" style="top:308.5pt"></div>' +
       (last
         ? at(18, 316.9, 'Taxable Amt. : ' + money(v.taxable), 'b') +
-          (v.igst ? at(181.7, 316.9, 'IGST Amt. : ' + money(v.gst), 'b') : at(181.7, 310.9, 'SGST Amt.: ' + money(v.half), 'b') + at(180.7, 322.9, 'CGST Amt. : ' + money(v.half), 'b')) +
+          (v.igst ? at(146, 316.9, 'IGST Amt. : ' + money(v.gst), 'b', 'width:140pt;text-align:center') : at(146, 310.9, 'SGST Amt.: ' + money(v.half), 'b', 'width:140pt;text-align:center') + at(146, 322.9, 'CGST Amt. : ' + money(v.half), 'b', 'width:140pt;text-align:center')) +
           at(287.8, 316.9, 'GST Amt. : ' + money(v.gst), 'b') +
           at(413.5, 316.9, 'ROUND OFF', 'b') + at(467.5, 316.9, ':', 'b') + at(0, 316.9, money(roundOff), 'b rt') +
           at(413.5, 331.6, 'NET AMOUNT', 'b') + at(485.5, 331.6, ':', 'b') + at(0, 331.6, money(v.net), 'b rt') +
           at(24, 334.9, 'RUPEES  ' + amountWords(v.net) + ' ONLY', 'pre') +
           '<div class="a rule" style="top:354.5pt"></div>' +
           at(18, 359.1, ed2(clean(h.remarks).replace(/^@@\d+@@\s*/, ''), 'remarks'), 'rem2') +
-          ['CASH', 'CARD', 'CHEQUE', 'BALANCE'].map((k, i) => '<div class="a pay2' + (i === 1 ? ' twice' : '') + '" style="left:' + [273, 351, 428, 500][i] + 'pt;top:358pt">' + k + '<br>' + ed(money(i < 3 ? paid[i] : balance)) + '</div>').join('')
+          ['CASH', 'CARD', 'CHEQUE', 'BALANCE'].map((k, i) => '<div class="a pay2' + (i === 1 ? ' twice' : '') + '" style="left:' + [273, 351, 428, 500][i] + 'pt;top:358pt">' + k + '<br>' + ed(hasPay ? money(i < 3 ? paid[i] : balance) : '', 'amount', ' data-pay="' + i + '"') + '</div>').join('')
         : at(413.5, 316.9, 'Continued on next page…')) +
       at(22.1, 400.9, 'Page ' + (p + 1) + ' of ' + pages) +
       '</div>';
   }
   return html;
 }
+/* typing a cash, card or cheque amount works out the balance */
+document.addEventListener('input', e => {
+  const el = e.target && e.target.closest ? e.target.closest('.pay2 [data-pay]') : null; if (!el || el.dataset.pay === '3') return;
+  const page = el.closest('.page'), f = [...page.querySelectorAll('.pay2 [data-pay]')];
+  f[3].textContent = money(num(page.dataset.net) - f.slice(0, 3).reduce((t, x) => t + num(x.textContent), 0));
+});
 function renderInvoice(rows) { return LAYOUT === 2 ? renderInvoice2(rows) : renderInvoice1(rows); }
 /* =====================================================================
    UI : login, menu bar, tool bar, Main Menu, A/R Invoice window, print preview
@@ -1796,6 +1837,14 @@ document.addEventListener('focusout', e => {
   say('Address of branch ' + esc(code) + ' saved.', 'good');
 });
 
+/* the other numbers an invoice can be searched by, worked out again from the reports that are open (after a report was refused or failed) */
+function rebuildAliases() {
+  DB.gstNos = new Map(); DB.docNos = new Map();
+  for (const s of DB.sources) if (s.byInv) for (const [ref, list] of s.byInv) for (const v of list) {
+    if (s.isGst) addAlias(DB.gstNos, keyOf(v[s.f.gstNo]), ref);
+    if (s.f.docNum != null) addAlias(DB.docNos, v[s.f.docNum], ref);
+  }
+}
 /* ---------- one company per login: reports of another company are refused ---------- */
 function reportPans(srcs) {                                                /* the PANs in the company GSTIN column of GST 3.1 reports */
   const pans = new Set();
@@ -1876,7 +1925,7 @@ async function importFiles(input) {
       if (!s || !(s.rows || s.branches)) throw new Error('"' + file.name + '": no usable rows were found.');
       const foreign = s.byInv ? foreignCompany(s) : ''; if (foreign) throw new Error(foreign);
       if (s.kind !== input.dataset.kind) moved.push('"' + esc(file.name) + '" is a ' + KIND_NAME[s.kind] + ', so it was added under that heading.');
-    } catch (e) { DB.sources.length = before; errors.push(esc(e.message || e)); }
+    } catch (e) { DB.sources.length = before; rebuildAliases(); errors.push(esc(e.message || e)); }
   }
   saveBR(); DB.order = null;
   bar.style.width = '0'; input.value = ''; $('status').textContent = '';
@@ -2176,7 +2225,7 @@ async function openPeriod() {
     await loadPack(p, f => { bar.style.width = (f * 100).toFixed(1) + '%'; });
     DB.order = null; pdMsg(p.label + ' is open.', 'good');
   } catch (x) {
-    DB.sources.length = before; DB.order = null; if (!DB.sources.some(x => x.byInv)) { DB.gstNos = new Map(); DB.docNos = new Map(); }
+    DB.sources.length = before; DB.order = null; rebuildAliases();
     pdMsg('Could not open ' + p.label + ': ' + (x.message || x), 'err');
   }
   bar.style.width = '0'; SS.busy = false; refreshSlots(); renderPeriods(); refreshCmds();
