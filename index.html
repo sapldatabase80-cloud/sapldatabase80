@@ -7,6 +7,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://storage.googleapis.com https://*.storage.googleapis.com; base-uri 'none'; form-action 'none'">
+<script>
+/* the window Google returns to after a sign-in of the administrator: it hands the answer to the window that asked, and closes */
+(function () {
+  try {
+    var h = location.hash.slice(1);
+    if (!/(^|&)state=ds\.[0-9a-f]{32}(&|$)/.test(h)) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    document.documentElement.className = 'gback';
+    try { new BroadcastChannel('ds.signin').postMessage(h); } catch (e) {}
+    try { if (window.opener) window.opener.postMessage({ ds: h }, location.origin); } catch (e) {}
+    setTimeout(function () { window.close(); }, 400);
+  } catch (e) {}
+})();
+</script>
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -225,6 +239,12 @@
   #pub { position: fixed; inset: 0; z-index: 70; background: rgba(60,60,60,.35); display: grid; place-items: center; padding: 20px; }
   #pubList a { display: block; padding: 5px 8px; margin: 3px 0; background: #fff; border: 1px solid #c6c6c6; color: #1a4f9c; text-decoration: none; }
   #pubList a:hover { background: #fff3c4; }
+  .pubfile { display: flex; justify-content: space-between; gap: 12px; padding: 5px 8px; margin: 3px 0; background: #fff; border: 1px solid #c6c6c6; }
+  .pubst { color: #5d5d5d; white-space: nowrap; } .pubst.good { color: #1c7c2c; } .pubst.err { color: #b00020; }
+  .pubbtn { display: flex; flex-wrap: wrap; gap: 8px; } .pubbtn .sbtn { min-width: 0; padding-left: 14px; padding-right: 14px; }
+  #view-direct { width: 600px; } #view-direct .row { grid-template-columns: 140px minmax(0, 1fr); } #view-direct .in { width: 100%; box-sizing: border-box; } #dsHome { background: #f1f1f1; }
+  html.gback body { display: none; }
+  html.gback::before { content: 'The sign-in is complete. This window can be closed.'; display: block; padding: 48px 32px; font: 15px/1.5 Arial, Helvetica, sans-serif; color: #333; }
   body.site:not(.admin) #brBody td[data-br] { pointer-events: none; }
   body.site:not(.admin) .admcol { display: none; }
 
@@ -566,6 +586,18 @@
       </form>
     </section>
 
+    <!-- ===================== DIRECT SAVING ===================== -->
+    <section class="view small" id="view-direct" hidden>
+      <div class="wt"><span>Direct Saving - Setup</span><span class="wb"><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
+      <form class="wbody pad" id="dsForm" autocomplete="off">
+        <div class="row"><label for="dsId">Sign-in ID</label><input class="in" id="dsId" maxlength="120" spellcheck="false" placeholder="&hellip;.apps.googleusercontent.com"></div>
+        <div class="row"><label for="dsHome">Redirect Address</label><input class="in" id="dsHome" readonly></div>
+        <div class="hint" style="margin:8px 0 10px; line-height:1.6">With a sign-in ID, every change is saved straight to the data folder after you sign in with Google; nothing has to be placed there by hand. The ID is made once in Google Cloud for this website, with the redirect address shown above. It is not a password. Only a Google account that may write to the storage can save.</div>
+        <div id="dsMsg" class="pmsg"></div>
+        <div class="btnrow" style="justify-content:flex-start"><button class="sbtn def" type="submit">Update</button><button class="sbtn" type="button" id="dsOff">Switch Off</button><button class="sbtn" type="button" data-cmd="closewin">Cancel</button></div>
+      </form>
+    </section>
+
     <!-- ===================== CHANGE PASSWORD ===================== -->
     <section class="view small" id="view-password" hidden>
       <div class="wt"><span>Change Password</span><span class="wb"><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
@@ -645,11 +677,12 @@
 <!-- ===================== FILES FOR THE WEBSITE ===================== -->
 <div id="pub" hidden>
   <div class="mdwin" style="width:min(600px,96vw)">
-    <div class="wt"><span>Files for the Data Folder</span></div>
+    <div class="wt"><span id="pubTitle">Files for the Data Folder</span></div>
     <div class="wbody">
       <div id="pubText" style="line-height:1.6; margin-bottom:8px"></div>
       <div id="pubList"></div>
-      <div class="btnrow"><span><button class="sbtn def" id="pubOk">OK</button></span></div>
+      <div id="pubMsg" class="pmsg"></div>
+      <div class="btnrow"><span class="pubbtn"><button class="sbtn def" id="pubGo" hidden>Sign in with Google and Save</button><button class="sbtn" id="pubCancel" hidden>Cancel</button><button class="sbtn" id="pubHand" hidden>Save to This Computer Instead</button><button class="sbtn def" id="pubOk">OK</button></span></div>
     </div>
   </div>
 </div>
@@ -1444,10 +1477,10 @@ const IC = {
 const svg = k => '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>';
 
 /* ---------- modules: one list feeds the Main Menu and the Modules menu ---------- */
-const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:company': 'Company Details', 'v:branches': 'Branch Addresses', 'v:brand': 'Branding', 'v:password': 'Change Password' };
+const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:company': 'Company Details', 'v:branches': 'Branch Addresses', 'v:brand': 'Branding', 'v:direct': 'Direct Saving', 'v:password': 'Change Password' };
 /* which Administration functions exist: the local file imports for itself; on the website only the Ultra Administrator adds or changes anything */
-const canSee = c => c === 'v:periods' ? SITE : c === 'v:users' ? SITE && isAdmin() : /^v:(import|company|branches|brand|password)$/.test(c) ? !SITE || isAdmin() : true;
-const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:company', 'v:branches', 'v:brand', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
+const canSee = c => c === 'v:periods' ? SITE : c === 'v:direct' ? SITE && isAdmin() && !!STORE && !!SS.S : c === 'v:users' ? SITE && isAdmin() : /^v:(import|company|branches|brand|password)$/.test(c) ? !SITE || isAdmin() : true;
+const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:company', 'v:branches', 'v:brand', 'v:direct', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
   ['&Sales - A/R', 'mSales', ['v:invoice', 'v:credit', 'v:list']], ['&Purchasing - A/P', 'mPur', []], ['&Business Partners', 'mBp', []], ['Ba&nking', 'mBank', []], ['&Inventory', 'mInv', []],
   ['&MRP', 'mMrp', [], 1], ['S&ervice', 'mSvc', []], ['&Human Resources', 'mHr', [], 1], ['&Reports', 'mRep', []]];      /* a 4th value: shown in the Modules menu only */
 $('mt-modules').innerHTML = MODULES.filter(m => !m[3]).map(m => '<div class="mod shut"><button class="mh" data-ic="' + m[1] + '">' + m[0].replace('&', '') + '</button>' +
@@ -1470,7 +1503,7 @@ const CMD = {
   'tab:edocs': [() => showTab('edocs'), inInv], 'tab:attach': [() => showTab('attach'), inInv],
   'v:invoice': [() => openView('invoice')], 'v:credit': [() => openView('credit')], 'v:list': [() => openView('list')],
   'v:import': [() => openView('import'), () => canSee('v:import')], 'v:branches': [() => openView('branches'), () => canSee('v:branches')], clear: [() => clearData(), () => canSee('v:import')],
-  'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')], 'v:company': [() => openView('company'), () => canSee('v:company')], 'v:brand': [() => openView('brand'), () => canSee('v:brand')],
+  'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')], 'v:company': [() => openView('company'), () => canSee('v:company')], 'v:brand': [() => openView('brand'), () => canSee('v:brand')], 'v:direct': [() => openView('direct'), () => canSee('v:direct')],
   switchco: [() => switchCompany(), () => SITE],
   'v:password': [() => { if (canSee('v:password')) openView('password'); else say('Your password is set by the administrator.', 'warn'); }],
   mainmenu: [() => { closeView(true); $('mainmenu').hidden = false; }], closewin: [() => closeView(), anyWin],
@@ -1631,6 +1664,7 @@ function openView(name) {
   if (view === 'users') renderUsers();
   if (view === 'company') renderCompany();
   if (view === 'brand') renderBrand();
+  if (view === 'direct') renderDirect();
   refreshCmds();
 }
 function closeView(keepDocument) {
@@ -1954,7 +1988,7 @@ $('bdForm').addEventListener('submit', e => {
   e.preventDefault(); if (!canSee('v:brand') || (SITE && SS.busy)) return;
   const b = cleanBrand({ name: $('bdName').value, logo: bdLogo });
   applyBrand(b); keepBrand(b); $('bdName').value = b.name; refreshCmds();
-  if (SITE) publish([jsonFile(BRAND_FILE, { v: 1, name: b.name, logo: b.logo })], 'The branding is prepared for all users of the website. ' + DATA_HINT);
+  if (SITE) publish([jsonFile(BRAND_FILE, { v: 1, name: b.name, logo: b.logo })], 'The branding is prepared for all users of the website.');
   bdMsg('Branding updated.', 'good');
 });
 
@@ -1976,7 +2010,7 @@ $('coForm').addEventListener('submit', async e => {
   if (SITE && SS.M.pan && pan !== SS.M.pan && SS.M.packs.length) return coMsg('The PAN cannot be changed while periods of this company are saved.', 'err');
   L.company = company; L.pan = pan; L.layout = layout;
   COMPANY_PAN = pan; LAYOUT = layout; $('capt').textContent = company + ' | ' + $('mmUser').textContent; $('mmCompany').textContent = company;
-  if (SITE) publish(await companyFiles(), 'The company details are changed. ' + DATA_HINT); else setLogin(L);
+  if (SITE) publish(await companyFiles(), 'The company details are changed.'); else setLogin(L);
   coMsg('Company details updated.', 'good');
 });
 function switchCompany() {
@@ -2078,7 +2112,7 @@ function draggable(win) {
     win.style.left = Math.min(parseFloat(win.style.left), par.width - 90) + 'px'; win.style.top = Math.min(parseFloat(win.style.top), Math.max(0, par.height - 36)) + 'px';
   });
 }
-draggable($('mainmenu')); draggable($('view-password')); draggable($('view-company')); draggable($('view-brand'));
+draggable($('mainmenu')); draggable($('view-password')); draggable($('view-company')); draggable($('view-brand')); draggable($('view-direct'));
 let leaving = false;
 window.addEventListener('beforeunload', e => { if (!leaving && DB.sources.some(s => s.byInv)) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -2246,18 +2280,154 @@ async function companyFiles() {                                           /* aft
   return [await manifestFile(), await siteFile()];
 }
 
-/* ---------- files the Ultra Administrator places in the data folder ---------- */
-let pubUrls = [];
-function publish(files, html) {
-  pubUrls.forEach(u => URL.revokeObjectURL(u)); pubUrls = files.map(f => URL.createObjectURL(f.blob));
-  $('pubText').innerHTML = html;
-  $('pubList').innerHTML = files.map((f, i) => '<a href="' + pubUrls[i] + '" download="' + esc(f.name) + '">' + esc(f.name) + ' &nbsp;<span class="hint">(' + fmtSize(f.blob.size) + ') &ndash; click to save again</span></a>').join('');
-  $('pub').hidden = false; $('pubOk').focus();
+/* ---------- files the Ultra Administrator places in the data folder ----------
+   The page can only read the data folder. Without a sign-in ID the files are saved to this computer and the administrator places
+   them in the data folder by hand. With one, the administrator signs in with Google in a separate window and the files go straight
+   to the data folder with the access Google gives to that account. That access is kept in memory only, for this window, for an hour. */
+const G_ID = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/, G_SCOPE = 'https://www.googleapis.com/auth/devstorage.read_write';
+const STORE = /^https:\/\/([a-z0-9][a-z0-9._-]+)\.storage\.googleapis\.com\/(.*)$/.exec(DATA_URL);   /* [, storage, folder] */
+const G_API = 'https://storage.googleapis.com/', G_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
+const G_HOME = location.origin + location.pathname.replace(/index\.html$/i, '');   /* the address Google returns to after a sign-in */
+const gid = () => STORE && SS.S && typeof SS.S.g === 'string' && G_ID.test(SS.S.g) ? SS.S.g : '';
+let TOK = null, gWait = null, gPick = false;
+const tokOk = () => !!TOK && Date.now() < TOK.until;
+/* the Google window is opened inside the click of the administrator; its answer comes back from the page it returns to (see the head of this page) */
+function signIn(id) {
+  const state = 'ds.' + hex(rnd(16));
+  const w = window.open(G_AUTH + '?client_id=' + encodeURIComponent(id) + '&redirect_uri=' + encodeURIComponent(G_HOME) + '&response_type=token&scope=' + encodeURIComponent(G_SCOPE) +
+    '&state=' + state + (gPick ? '&prompt=select_account' : ''), 'dsGoogle', 'popup,width=520,height=660');
+  if (!w) return Promise.reject(new Error('The browser blocked the Google window. Allow pop-ups for this website and try again.'));
+  if (gWait) gWait.end(new Error('cancelled'));
+  return new Promise((res, rej) => {
+    const ch = new BroadcastChannel('ds.signin');
+    const onMsg = e => { if (e.origin === location.origin && e.data && typeof e.data.ds === 'string') got(e.data.ds); };
+    const end = x => { ch.close(); removeEventListener('message', onMsg); gWait = null; try { w.close(); } catch (e) {} if (x) rej(x); else res(); };
+    const got = h => {
+      const q = new URLSearchParams(h); if (q.get('state') !== state) return;
+      const t = q.get('access_token'), secs = +q.get('expires_in') || 3000;
+      if (!t) return end(new Error(q.get('error') === 'access_denied' ? 'The sign-in was not allowed in the Google window.' : 'Google did not allow the sign-in (' + (q.get('error') || 'no answer') + ').'));
+      if (q.get('scope') && q.get('scope').indexOf('devstorage.read_write') < 0) return end(new Error('Google did not give access to the storage. Sign in again and allow it.'));
+      TOK = { t, until: Date.now() + Math.max(60, secs - 120) * 1000 }; gPick = false; end();
+    };
+    ch.onmessage = e => got(String(e.data)); addEventListener('message', onMsg); gWait = { end };
+  });
+}
+function gError(status, text) {
+  let m = ''; try { m = JSON.parse(text).error.message || ''; } catch (e) {}
+  const x = new Error(status === 401 ? 'The Google sign-in has run out. Sign in again.'
+    : status === 403 ? 'This Google account is not allowed to save to the data folder. Sign in with the account that manages the storage.'
+    : status === 404 ? 'The data folder was not found.' : 'The storage answered ' + status + (m ? ': ' + m : '') + '.');
+  if (status === 401 || status === 403) { TOK = null; gPick = status === 403; x.again = true; }
+  return x;
+}
+const objName = name => { if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error('unexpected file name'); return encodeURIComponent(STORE[2] + name); };
+function putObject(name, blob, onp) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', G_API + 'upload/storage/v1/b/' + STORE[1] + '/o?uploadType=media&name=' + objName(name));
+    x.setRequestHeader('Authorization', 'Bearer ' + TOK.t); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
+    x.upload.onprogress = e => { if (e.lengthComputable && e.total) onp(e.loaded / e.total); };
+    x.onload = () => {
+      if (x.status < 200 || x.status > 299) return rej(gError(x.status, x.responseText));
+      let size = -1; try { size = +JSON.parse(x.responseText).size; } catch (e) {}
+      if (size === blob.size) res(); else rej(new Error('The file ' + name + ' did not arrive complete.'));
+    };
+    x.onerror = x.ontimeout = () => rej(new Error('The connection was lost while saving ' + name + '.'));
+    x.send(blob);
+  });
+}
+async function dropObject(name) {
+  const r = await fetch(G_API + 'storage/v1/b/' + STORE[1] + '/o/' + objName(name), { method: 'DELETE', headers: { Authorization: 'Bearer ' + TOK.t } });
+  if (!r.ok && r.status !== 404) throw gError(r.status, await r.text().catch(() => ''));
+}
+
+let pubUrls = [], PUB = null;
+const pubMsg = (t, cls) => { const m = $('pubMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
+function pubButtons(st) {                                                 /* ask | wait | run | done | hand */
+  $('pubGo').hidden = st !== 'ask'; $('pubHand').hidden = st !== 'ask' && st !== 'wait'; $('pubCancel').hidden = st !== 'wait'; $('pubOk').hidden = st !== 'done' && st !== 'hand';
+  const b = st === 'ask' ? $('pubGo') : st === 'wait' ? $('pubCancel') : $('pubOk'); if (!b.hidden) b.focus();
+}
+/* files: [{ name, blob }] in the order they are placed. o.hand: what to do by hand when the files are saved to this computer;
+   o.drop: files that are no longer needed in the data folder afterwards. */
+function publish(files, html, o) {
+  o = o || {};
+  PUB = { files, html, hand: o.hand === undefined ? DATA_HINT : o.hand, drop: (o.drop || []).slice(), gid: o.gid || gid(), i: 0, busy: false };
+  $('pub').hidden = false;
+  if (STORE && PUB.gid && isAdmin()) pubDirect(); else pubByHand();
+}
+function pubByHand() {
+  const P = PUB; if (gWait) gWait.end(new Error('cancelled'));
+  pubUrls.forEach(u => URL.revokeObjectURL(u)); pubUrls = P.files.map(f => URL.createObjectURL(f.blob));
+  $('pubTitle').textContent = 'Files for the Data Folder';
+  $('pubText').innerHTML = P.html + ' ' + P.hand;
+  $('pubList').innerHTML = P.files.map((f, i) => '<a href="' + pubUrls[i] + '" download="' + esc(f.name) + '">' + esc(f.name) + ' &nbsp;<span class="hint">(' + fmtSize(f.blob.size) + ') &ndash; click to save again</span></a>').join('');
+  pubMsg(''); pubButtons('hand');
   [...$('pubList').querySelectorAll('a')].forEach((a, i) => setTimeout(() => a.click(), 350 * i));
 }
+const pubRow = (i, t, cls) => { const e = $('pubList').children[i]; if (e) { e.lastElementChild.textContent = t; e.lastElementChild.className = 'pubst ' + (cls || ''); } };
+function pubDirect() {
+  const P = PUB;
+  $('pubTitle').textContent = 'Save to the Data Folder'; $('pubGo').textContent = 'Sign in with Google and Save';
+  $('pubText').innerHTML = P.html;
+  $('pubList').innerHTML = P.files.map(f => '<div class="pubfile"><span>' + esc(f.name) + ' &nbsp;<span class="hint">(' + fmtSize(f.blob.size) + ')</span></span><span class="pubst">waiting</span></div>').join('');
+  if (tokOk()) pubSend(); else { pubMsg('Sign in with Google to save ' + (P.files.length > 1 ? 'these files' : 'this file') + ' to the data folder.'); pubButtons('ask'); }
+}
+async function pubSend() {
+  const P = PUB; if (!P || P.busy) return;
+  P.busy = true; pubButtons('run'); pubMsg('Saving to the data folder…');
+  try {
+    for (; P.i < P.files.length; P.i++) {
+      const f = P.files[P.i], i = P.i; pubRow(i, '0%');
+      await putObject(f.name, f.blob, fr => pubRow(i, Math.min(99, Math.round(fr * 100)) + '%'));
+      pubRow(i, 'saved', 'good');
+    }
+    const kept = [];
+    for (const n of P.drop.splice(0)) await dropObject(n).catch(() => kept.push(n));
+    const r = await getFile(P.files[0].name).catch(() => null), seen = !!r && r.ok;
+    if (PUB !== P) return;
+    if (!seen) pubMsg('Saved, but the website cannot read ' + P.files[0].name + ' from the data folder. Check that the files of the data folder are readable by everyone.', 'err');
+    else pubMsg('Saved to the data folder. The website uses ' + (P.files.length > 1 ? 'these files' : 'this file') + ' from now on.' + (kept.length ? ' The old file ' + kept.join(', ') + ' could not be deleted; delete it from the data folder.' : ''), 'good');
+    pubButtons('done');
+  } catch (x) {
+    if (PUB !== P) return;
+    pubRow(P.i, 'not saved', 'err'); pubMsg((x.message || String(x)) + (x.again ? '' : ' Choose the button to try again.'), 'err');
+    $('pubGo').textContent = x.again ? 'Sign in with Google and Save' : 'Try Again'; pubButtons('ask');
+  } finally { P.busy = false; }
+}
+$('pubGo').addEventListener('click', async () => {
+  const P = PUB; if (!P || P.busy) return;
+  if (tokOk()) return pubSend();
+  let p; try { p = signIn(P.gid); } catch (x) { p = Promise.reject(x); }       /* opened at once, while the click still counts */
+  pubMsg('Waiting for the Google window… Choose your account there and allow the access.'); pubButtons('wait');
+  try { await p; } catch (x) {
+    if (PUB === P && x.message !== 'cancelled') { pubMsg(x.message || String(x), 'err'); $('pubGo').textContent = 'Sign in with Google and Save'; pubButtons('ask'); }
+    return;
+  }
+  if (PUB === P) pubSend();
+});
+$('pubCancel').addEventListener('click', () => { if (gWait) gWait.end(new Error('cancelled')); pubMsg('The sign-in was cancelled. Nothing is saved yet.'); $('pubGo').textContent = 'Sign in with Google and Save'; pubButtons('ask'); });
+$('pubHand').addEventListener('click', () => { if (PUB && !PUB.busy) pubByHand(); });
 $('pubOk').addEventListener('click', () => { $('pub').hidden = true; });
 const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 const DATA_HINT = 'Place the saved file(s) in the <b>data</b> folder, replacing a file of the same name. Until then the website keeps working with its previous files.';
+
+/* ---------- direct saving: the sign-in ID of the website ---------- */
+const dsMsg = (t, cls) => { const m = $('dsMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
+function renderDirect() { $('dsId').value = gid(); $('dsHome').value = G_HOME; $('dsOff').disabled = !gid(); dsMsg(gid() ? 'Direct saving is switched on.' : 'Direct saving is switched off: changes are saved to this computer.', gid() ? 'good' : ''); $('dsId').focus(); }
+$('dsForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!canSee('v:direct') || SS.busy) return;
+  const id = $('dsId').value.trim();
+  if (!G_ID.test(id)) return dsMsg('This is not a sign-in ID. It ends with .apps.googleusercontent.com', 'err');
+  SS.S.g = id; renderDirect();
+  publish([await siteFile()], 'Direct saving is being switched on. The first sign-in saves this setting to the data folder; that also shows that the sign-in works.',
+    { hand: DATA_HINT + ' Direct saving then starts with the next change.' });
+});
+$('dsOff').addEventListener('click', async () => {
+  if (!canSee('v:direct') || SS.busy || !gid()) return;
+  if (!confirm('Switch off direct saving? Changes are then saved to this computer again.')) return;
+  const old = gid(); delete SS.S.g; renderDirect();
+  publish([await siteFile()], 'Direct saving is switched off.', { gid: old });
+});
 
 /* ---------- login ---------- */
 const LG_ROWS = ['lgPick', 'lgCode', 'lgCompany', 'lgPan', 'lgLayout', 'lgUser', 'lgPw', 'lgPw2'];
@@ -2390,8 +2560,8 @@ async function consoleSubmit(user, pw, msg, wrong) {
   SS.cos = SS.cos.filter(c => c.code !== code).concat({ code, company }); SS.me = me;
   for (const k in BR) delete BR[k];
   siteEnter();
-  publish([await siteFile(), await usersFile(), await manifestFile()], '<b>The company is prepared.</b> Three files are being saved to this computer: <b>' + SITE_FILE + '</b>, <b>' + esc(fileOf('users.json')) + '</b> and <b>' + esc(fileOf('manifest.bin')) +
-    '</b>. Place all three in the <b>data</b> folder (replace ' + SITE_FILE + ' if it is already there). Until then nothing of this set-up exists on the website: if this page is reloaded before that, the set-up starts again.');
+  publish([await siteFile(), await usersFile(), await manifestFile()], '<b>The company is prepared.</b>', { hand: 'Three files are being saved to this computer: <b>' + SITE_FILE + '</b>, <b>' + esc(fileOf('users.json')) + '</b> and <b>' + esc(fileOf('manifest.bin')) +
+    '</b>. Place all three in the <b>data</b> folder (replace ' + SITE_FILE + ' if it is already there). Until then nothing of this set-up exists on the website: if this page is reloaded before that, the set-up starts again.' });
 }
 function siteEnter() {
   document.body.classList.toggle('admin', isAdmin());
@@ -2409,7 +2579,7 @@ async function sitePassword() {                                           /* the
     if (!await openOwner(SS.me.id, a)) return say('The current password is not correct.', true);
     SS.S.o = await makeOwner(SS.me.id, b);
     $('pwOld').value = $('pwNew').value = $('pwNew2').value = ''; closeView(); say('Password changed.', 'good');
-    publish([await siteFile()], 'The password of the Ultra Administrator is changed. ' + DATA_HINT + ' The new password works at the next login only after that.');
+    publish([await siteFile()], 'The password of the Ultra Administrator is changed.', { hand: DATA_HINT + ' The new password works at the next login only after that.' });
   } finally { SS.busy = false; }
 }
 
@@ -2594,7 +2764,7 @@ $('pdRemove').addEventListener('click', async () => {
   const p = SS.M && SS.M.packs[pdSel]; if (!p || !isAdmin() || SS.busy) return;
   if (!confirm('Remove the period "' + p.label + '" from the website?')) return;
   SS.M.packs.splice(pdSel, 1); SS.removed.add(p.file); SS.added.delete(p.file); renderPeriods();
-  publish([await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is removed from the list.' + listHint() + ' ' + DATA_HINT + ' Then delete the file <b>' + esc(p.file) + '</b> from the data folder.');
+  publish([await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is removed from the list.' + listHint(), { hand: DATA_HINT + ' Then delete the file <b>' + esc(p.file) + '</b> from the data folder.', drop: [p.file] });
 });
 
 /* a period saved in the first form (one block, opened as a whole) is written again in the form that is searched directly */
@@ -2611,7 +2781,7 @@ $('pdConvert').addEventListener('click', async () => {
     SS.M.packs[i] = { file, label: p.label, v: 2, docs: made.docs, rows: made.rows, bytes: made.blob.size, at: p.at || Date.now() };
     SS.removed.add(old); SS.added.add(file); srcs.forEach(s => { s.pack = file; });
     pdMsg(p.label + ' is converted.', 'good');
-    publish([{ name: file, blob: made.blob }, await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is converted: its documents are now found directly by their number.' + listHint() + ' ' + DATA_HINT + ' Then delete the old file <b>' + esc(old) + '</b> from the data folder.');
+    publish([{ name: file, blob: made.blob }, await manifestFile()], 'The period <b>' + esc(p.label) + '</b> is converted: its documents are now found directly by their number.' + listHint(), { hand: DATA_HINT + ' Then delete the old file <b>' + esc(old) + '</b> from the data folder.', drop: [old] });
   } catch (x) { pdMsg('Could not convert ' + p.label + ': ' + (x.message || x), 'err'); }
   bar.style.width = '0'; SS.busy = false; renderPeriods();
 });
@@ -2642,14 +2812,14 @@ $('pkSave').addEventListener('click', async () => {
     SS.M.packs.push({ file, label, v: 2, docs: made.docs, rows: made.rows, bytes: blob.size, at: Date.now() }); SS.added.add(file); sortPacks();
     srcs.forEach(s => { s.pack = file; });
     $('pkName').value = ''; tell('The period ' + label + ' is saved.', 'good');
-    publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted' + (Object.keys(SS.M.br || {}).length ? ', together with ' + Object.keys(SS.M.br).length + ' branch addresses' : '') + '.' + listHint() + ' ' + DATA_HINT);
+    publish([{ name: file, blob }, await manifestFile()], 'The period <b>' + esc(label) + '</b> is encrypted' + (Object.keys(SS.M.br || {}).length ? ', together with ' + Object.keys(SS.M.br).length + ' branch addresses' : '') + '.' + listHint());
   } catch (x) { tell('The period could not be saved: ' + (x.message || x), 'err'); }
   bar.style.width = '0'; $('status').textContent = ''; SS.busy = false; $('pkSave').disabled = false;
 });
 $('brPublish').addEventListener('click', async () => {
   if (!isAdmin()) return;
   SS.M.br = JSON.parse(JSON.stringify(BR));
-  publish([await manifestFile()], 'The branch addresses are prepared for all users. ' + DATA_HINT);
+  publish([await manifestFile()], 'The branch addresses are prepared for all users.');
 });
 
 /* ---------- Ultra Administrator: the users of the company ---------- */
@@ -2669,7 +2839,7 @@ $('usForm').addEventListener('submit', async e => {
   try {
     const known = SS.dir.some(u => u.id.toLowerCase() === id.toLowerCase());
     await putUser(id, pw); $('usPw').value = $('usPw2').value = ''; renderUsers(); usMsg(known ? 'User ' + id + ' updated.' : 'User ' + id + ' added.', 'good');
-    publish([await usersFile()], (known ? 'The login of <b>' + esc(id) + '</b> is changed. ' : 'The user <b>' + esc(id) + '</b> is added. The user logs in with the company code <b>' + esc(SS.code) + '</b>. ') + DATA_HINT);
+    publish([await usersFile()], (known ? 'The login of <b>' + esc(id) + '</b> is changed.' : 'The user <b>' + esc(id) + '</b> is added. The user logs in with the company code <b>' + esc(SS.code) + '</b>.'));
   } catch (x) { usMsg('The user could not be saved: ' + (x.message || x), 'err'); }
   SS.busy = false;
 });
@@ -2679,7 +2849,7 @@ $('usRemove').addEventListener('click', async () => {
   if (j < 0) return usMsg('Select a user in the list first.', 'err');
   if (!confirm('Remove the user "' + SS.dir[j].id + '"?')) return;
   const tag = await userTag(id); SS.U.users = SS.U.users.filter(x => x.t !== tag); SS.dir.splice(j, 1); $('usId').value = ''; renderUsers(); usMsg('User ' + id + ' removed.', 'good');
-  publish([await usersFile()], 'The user <b>' + esc(id) + '</b> is removed. ' + DATA_HINT);
+  publish([await usersFile()], 'The user <b>' + esc(id) + '</b> is removed.');
 });
 if (SITE) loadBrand();
 findMode(); refreshSlots(); showLogin();
