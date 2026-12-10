@@ -63,7 +63,9 @@
   #impMsg { min-height: 20px; margin-top: 2px; }
   #impMsg.err { color: #c4281c; } #impMsg.good { color: #1d6b2f; }
   .sbclock { text-align: center; font-size: 12.5px; line-height: 22px; }
-  .sbright { display: grid; grid-template-columns: 1.6fr 1.4fr; gap: 0 12px; min-width: 0; }
+  .sbright { display: flex; align-items: center; gap: 0 12px; min-width: 0; }
+  .sbright .sb2 { flex: 1.6 1 0; } .sbright .sb2 + .sb2 { flex: 1.4 1 0; }
+  .mark { flex: none; display: block; height: 29px; max-width: 128px; object-fit: contain; }                      /* the picture of the brand */
 
   /* ---------- windows ---------- */
   #mainmenu > .wt, .view.small > .wt { cursor: move; user-select: none; touch-action: none; }
@@ -179,7 +181,10 @@
   .lgwin .wt { height: 34px; }
   .lgbody { display: grid; grid-template-columns: 214px 1fr; gap: 30px; padding: 9px 30px 0 8px; }
   .lgpic { width: 214px; height: 330px; }
-  .lgmark { display: block; height: 58px; margin: 6px 0 10px; }
+  .lgmark { display: block; height: 58px; max-width: 100%; object-fit: contain; object-position: left center; margin: 6px 0 10px; }
+  .bdbtn { display: flex; gap: 8px; } .bdbtn .sbtn { min-width: 0; display: inline-flex; align-items: center; }
+  .bdprev { display: flex; align-items: center; justify-content: center; height: 84px; margin: 8px 0 2px; border: 1px solid #c9c9c9; background: #fff; }
+  .bdprev img { max-height: 64px; max-width: 90%; object-fit: contain; }
   .lgsub { margin-bottom: 9px; line-height: 1.4; }
   .lgsub:empty { margin: 0; }
   .lgf { display: grid; grid-template-columns: 162px 14px 236px; align-items: center; row-gap: 5px; }
@@ -548,6 +553,19 @@
       </form>
     </section>
 
+    <!-- ===================== BRANDING ===================== -->
+    <section class="view small" id="view-brand" hidden>
+      <div class="wt"><span>Branding - Setup</span><span class="wb"><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
+      <form class="wbody pad" id="bdForm" autocomplete="off">
+        <div class="row"><label for="bdName">Brand Name</label><input class="in" id="bdName" maxlength="40"></div>
+        <div class="row"><label>Logo Image</label><span class="bdbtn"><label class="sbtn">Choose Image&hellip;<input type="file" id="bdFile" accept="image/png,image/jpeg" hidden></label><button class="sbtn" type="button" id="bdClear">Remove Image</button></span></div>
+        <div class="bdprev"><img id="bdImg" alt="" hidden><span class="hint" id="bdNone">No image</span></div>
+        <div class="hint" style="margin:8px 0 10px; line-height:1.6">The name is shown in the title bar of the login window, in the browser tab and on the lock screen. The image is shown in the login window and at the bottom right of every screen. PNG or JPG; a large image is reduced.</div>
+        <div id="bdMsg" class="pmsg"></div>
+        <div class="btnrow" style="justify-content:flex-start"><button class="sbtn def" type="submit">Update</button><button class="sbtn" type="button" data-cmd="closewin">Cancel</button></div>
+      </form>
+    </section>
+
     <!-- ===================== CHANGE PASSWORD ===================== -->
     <section class="view small" id="view-password" hidden>
       <div class="wt"><span>Change Password</span><span class="wb"><button data-cmd="closewin" title="Close">&#10005;</button></span></div>
@@ -562,7 +580,7 @@
     <!-- ===================== LOGIN ===================== -->
     <div id="login">
       <form class="lgwin" id="lgForm" autocomplete="off">
-        <div class="wt"><span></span></div>
+        <div class="wt"><span id="lgTitle"></span></div>
         <div class="lgbody">
           <svg class="lgpic" viewBox="0 0 214 330" aria-hidden="true">
             <defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dde2"/><stop offset=".55" stop-color="#aeb6bf"/><stop offset="1" stop-color="#7d8792"/></linearGradient></defs>
@@ -583,6 +601,7 @@
             </g>
           </svg>
           <div>
+            <img class="lgmark" id="lgMark" alt="" hidden>
             <div class="lgsub" id="lgSub"></div>
             <div class="lgf">
               <label for="lgPick" id="lgPickL">Company</label><em id="lgPickS">*</em><select class="in" id="lgPick"></select>
@@ -606,7 +625,7 @@
   <div id="statusbar">
     <div class="sb2"><div class="sbar" id="sbhelp"></div><div class="sbar" id="sbmsg"></div></div>
     <div class="sbclock"><div id="sbDate"></div><div id="sbTime"></div></div>
-    <div class="sbright"><div class="sb2"><div class="sbar"></div><div class="sbar"></div></div><div class="sb2"><div class="sbar"></div><div class="sbar"></div></div></div>
+    <div class="sbright"><div class="sb2"><div class="sbar"></div><div class="sbar"></div></div><div class="sb2"><div class="sbar"></div><div class="sbar"></div></div><img class="mark" id="sbMark" alt="" hidden></div>
   </div>
 </div>
 
@@ -1355,7 +1374,24 @@ function renderInvoice(rows) { return LAYOUT === 2 ? renderInvoice2(rows) : rend
    UI : login, menu bar, tool bar, Main Menu, A/R Invoice window, print preview
    ===================================================================== */
 const $ = id => document.getElementById(id);
-const APP_NAME = '\u200e';                                            /* no product name: the browser tab stays blank */
+let APP_NAME = '\u200e';                                              /* without a brand name the browser tab stays blank */
+/* ---------- branding: a name and a picture chosen by the administrator ----------
+   On the website they are kept in one small file of the data folder, which is read before the login. */
+const BRAND_KEY = 'invoiceGenerator.brand', BRAND_FILE = '_brand.json', BRAND_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/]+=*$/;
+let BRAND = { name: '', logo: '' };
+const cleanBrand = b => ({ name: b && typeof b.name === 'string' ? b.name.replace(/\s+/g, ' ').trim().slice(0, 40) : '',
+  logo: b && typeof b.logo === 'string' && b.logo.length <= 400000 && BRAND_IMG.test(b.logo) ? b.logo : '' });
+const lockText = () => (BRAND.name || 'This application') + ' is locked.';
+function applyBrand(b) {
+  const was = APP_NAME, lock = document.getElementById('lgLock');
+  BRAND = cleanBrand(b); APP_NAME = BRAND.name || '\u200e';
+  if (document.title === was || !document.title.trim()) document.title = APP_NAME;
+  document.getElementById('lgTitle').textContent = BRAND.name;
+  if (lock.textContent) lock.textContent = lockText();
+  for (const id of ['lgMark', 'sbMark']) { const im = document.getElementById(id); im.hidden = !BRAND.logo; im.alt = BRAND.name; if (BRAND.logo) im.src = BRAND.logo; else im.removeAttribute('src'); }
+}
+function keepBrand(b) { try { if (b && (b.name || b.logo)) localStorage.setItem(BRAND_KEY, JSON.stringify(b)); else localStorage.removeItem(BRAND_KEY); } catch (e) {} }
+try { applyBrand(JSON.parse(localStorage.getItem(BRAND_KEY) || 'null')); } catch (e) {}      /* the brand seen last on this computer, until the current one is read */
 const NO_SERIES = 'HO01';                         /* series shown beside "No."  (HO01-22 = financial year 2022-23) */
 const SEQ_SERIES = { '33': 'TN01' };              /* series shown beside "Seq. Name", by the state number of the company GSTIN */
 const loaded = kind => DB.sources.filter(s => s.kind === kind);
@@ -1408,10 +1444,10 @@ const IC = {
 const svg = k => '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>';
 
 /* ---------- modules: one list feeds the Main Menu and the Modules menu ---------- */
-const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:company': 'Company Details', 'v:branches': 'Branch Addresses', 'v:password': 'Change Password' };
+const LABEL = { 'v:invoice': 'A/R Invoice', 'v:credit': 'A/R Credit Memo', 'v:list': 'Document List', 'v:periods': 'Posting Periods', 'v:import': 'Import Data', 'v:users': 'Users', 'v:company': 'Company Details', 'v:branches': 'Branch Addresses', 'v:brand': 'Branding', 'v:password': 'Change Password' };
 /* which Administration functions exist: the local file imports for itself; on the website only the Ultra Administrator adds or changes anything */
-const canSee = c => c === 'v:periods' ? SITE : c === 'v:users' ? SITE && isAdmin() : /^v:(import|company|branches|password)$/.test(c) ? !SITE || isAdmin() : true;
-const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:company', 'v:branches', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
+const canSee = c => c === 'v:periods' ? SITE : c === 'v:users' ? SITE && isAdmin() : /^v:(import|company|branches|brand|password)$/.test(c) ? !SITE || isAdmin() : true;
+const MODULES = [['&Administration', 'mAdmin', ['v:periods', 'v:import', 'v:users', 'v:company', 'v:branches', 'v:brand', 'v:password']], ['&Financials', 'mFin', []], ['&CRM', 'mCrm', []], ['&Opportunities', 'mOpp', []],
   ['&Sales - A/R', 'mSales', ['v:invoice', 'v:credit', 'v:list']], ['&Purchasing - A/P', 'mPur', []], ['&Business Partners', 'mBp', []], ['Ba&nking', 'mBank', []], ['&Inventory', 'mInv', []],
   ['&MRP', 'mMrp', [], 1], ['S&ervice', 'mSvc', []], ['&Human Resources', 'mHr', [], 1], ['&Reports', 'mRep', []]];      /* a 4th value: shown in the Modules menu only */
 $('mt-modules').innerHTML = MODULES.filter(m => !m[3]).map(m => '<div class="mod shut"><button class="mh" data-ic="' + m[1] + '">' + m[0].replace('&', '') + '</button>' +
@@ -1434,12 +1470,12 @@ const CMD = {
   'tab:edocs': [() => showTab('edocs'), inInv], 'tab:attach': [() => showTab('attach'), inInv],
   'v:invoice': [() => openView('invoice')], 'v:credit': [() => openView('credit')], 'v:list': [() => openView('list')],
   'v:import': [() => openView('import'), () => canSee('v:import')], 'v:branches': [() => openView('branches'), () => canSee('v:branches')], clear: [() => clearData(), () => canSee('v:import')],
-  'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')], 'v:company': [() => openView('company'), () => canSee('v:company')],
+  'v:periods': [() => openView('periods'), () => SITE], 'v:users': [() => openView('users'), () => canSee('v:users')], 'v:company': [() => openView('company'), () => canSee('v:company')], 'v:brand': [() => openView('brand'), () => canSee('v:brand')],
   switchco: [() => switchCompany(), () => SITE],
   'v:password': [() => { if (canSee('v:password')) openView('password'); else say('Your password is set by the administrator.', 'warn'); }],
   mainmenu: [() => { closeView(true); $('mainmenu').hidden = false; }], closewin: [() => closeView(), anyWin],
   front: [() => {}],
-  about: [() => {}]
+  about: [() => { if (BRAND.name) alert(BRAND.name); }]
 };
 function run(c) { const d = CMD[c]; closeMenus(); if (!d || locked || (d[1] && !d[1]())) return; d[0](); }
 function refreshCmds() { document.querySelectorAll('[data-cmd]').forEach(b => { const d = CMD[b.dataset.cmd]; b.disabled = locked || !!(d && d[1] && !d[1]()); }); document.querySelectorAll('.mb').forEach(b => { b.disabled = locked; }); }
@@ -1470,7 +1506,7 @@ const MENUS = [
   ['&Window', () => [['&Cascade', 1], ['C&lose All', 'closewin'], ['Cl&ose All But This', 0], '-', ['Colo&r', 1, '', '', 1], '-', ['&Main Menu', 'mainmenu', $('mainmenu').hidden || view ? 'box' : 'tick', 'Ctrl+0'],
     ['&Show/Hide All Widgets', 0], ['&Auto Arrange All Widgets', 0], ['M&essages/Alerts Overview', 1, 'mail'], ['Cale&ndar', 1, 'cal'], ['S&ystem Messages Log', 1], ['Selec&t Default Branch', 0], ['My &Personal Settings', 'v:password', 'person']]
     .concat(view ? ['-', [document.querySelector('#view-' + view + ' .wt span').textContent, 'front', '', 'Ctrl+1']] : [])],
-  ['&Help', () => [['&Documentation', 1, '', '', 1], ['&Welcome Screen...', 1], ['Links', 1, '', '', 1], '-', ['&Support Desk', 1, '', '', 1]]]
+  ['&Help', () => [['&Documentation', 1, '', '', 1], ['&Welcome Screen...', 1], ['Links', 1, '', '', 1], '-', ['&Support Desk', 1, '', '', 1]].concat(BRAND.name ? ['-', ['&About ' + BRAND.name, 'about']] : [])]
 ];
 const mn = t => esc(t).replace(/&amp;(.)/, '<u>$1</u>');
 $('menus').innerHTML = MENUS.map((m, i) => '<button class="mb" data-menu="' + i + '">' + mn(m[0]) + '</button>').join('');
@@ -1531,7 +1567,7 @@ function showLogin(byLock) {
   $('lgPan').hidden = $('lgPanL').hidden = $('lgPanS').hidden = !setup; $('lgPan').value = '';
   $('lgLayout').hidden = $('lgLayoutL').hidden = $('lgLayoutS').hidden = !setup; $('lgLayout').value = '1';
   $('lgCode').hidden = $('lgCodeL').hidden = $('lgCodeS').hidden = true; $('lgPick').hidden = $('lgPickL').hidden = $('lgPickS').hidden = true;
-  $('lgLock').textContent = byLock === true && L ? 'This application is locked.' : '';
+  $('lgLock').textContent = byLock === true && L ? lockText() : '';
   $('lgNote').textContent = setup ? 'Choose a company name, user ID and password. They are saved in this browser on this computer only.'
     : byLock === true ? 'Only ' + L.user + ' can unlock this application.' : 'Enter your password and choose OK.';
   $('capt').textContent = L ? L.company + ' | ' + L.user : '';
@@ -1594,6 +1630,7 @@ function openView(name) {
   if (view === 'periods') renderPeriods();
   if (view === 'users') renderUsers();
   if (view === 'company') renderCompany();
+  if (view === 'brand') renderBrand();
   refreshCmds();
 }
 function closeView(keepDocument) {
@@ -1887,6 +1924,40 @@ function foreignCompany(s) {
     ' that ' + (names.length === 1 ? 'is' : 'are') + ' open (' + names.slice(0, 4).join(', ') + (names.length > 4 ? ' and ' + (names.length - 4) + ' more' : '') + '). Import the GST 3.1 report of the same months and the same company first.';
 }
 
+/* ---------- branding ---------- */
+let bdLogo = '';
+const bdMsg = (t, cls) => { const m = $('bdMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
+function bdShow() { $('bdImg').hidden = !bdLogo; $('bdNone').hidden = !!bdLogo; if (bdLogo) $('bdImg').src = bdLogo; else $('bdImg').removeAttribute('src'); $('bdClear').disabled = !bdLogo; }
+function renderBrand() { $('bdName').value = BRAND.name; bdLogo = BRAND.logo; $('bdFile').value = ''; bdShow(); bdMsg(''); $('bdName').focus(); }
+/* the picture is drawn again at a moderate size, so that the file stays small whatever was chosen */
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file), im = new Image();
+  try {
+    await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('This file is not a picture that can be shown. Choose a PNG or JPG file.')); im.src = url; });
+    if (!im.naturalWidth || !im.naturalHeight) throw new Error('This picture is empty.');
+    let k = Math.min(1, 640 / im.naturalWidth, 200 / im.naturalHeight);
+    for (let i = 0; i < 6; i++, k *= 0.75) {
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      const out = c.toDataURL('image/png'); if (out.length <= 300000 && BRAND_IMG.test(out)) return out;
+    }
+    throw new Error('This picture is too detailed. Choose a simpler or smaller one.');
+  } finally { URL.revokeObjectURL(url); }
+}
+$('bdFile').addEventListener('change', async () => {
+  const f = $('bdFile').files[0]; $('bdFile').value = ''; if (!f || !canSee('v:brand')) return;
+  if (!/^image\/(png|jpeg)$/.test(f.type)) return bdMsg('Choose a PNG or JPG picture.', 'err');
+  try { bdLogo = await shrinkImage(f); bdShow(); bdMsg('Choose Update to use this picture.'); } catch (x) { bdMsg(x.message || String(x), 'err'); }
+});
+$('bdClear').addEventListener('click', () => { bdLogo = ''; bdShow(); bdMsg('Choose Update to remove the picture.'); });
+$('bdForm').addEventListener('submit', e => {
+  e.preventDefault(); if (!canSee('v:brand') || (SITE && SS.busy)) return;
+  const b = cleanBrand({ name: $('bdName').value, logo: bdLogo });
+  applyBrand(b); keepBrand(b); $('bdName').value = b.name; refreshCmds();
+  if (SITE) publish([jsonFile(BRAND_FILE, { v: 1, name: b.name, logo: b.logo })], 'The branding is prepared for all users of the website. ' + DATA_HINT);
+  bdMsg('Branding updated.', 'good');
+});
+
 /* ---------- company details ---------- */
 const coMsg = (t, cls) => { const m = $('coMsg'); m.className = 'pmsg ' + (cls || ''); m.textContent = t || ''; };
 function renderCompany() {
@@ -2007,7 +2078,7 @@ function draggable(win) {
     win.style.left = Math.min(parseFloat(win.style.left), par.width - 90) + 'px'; win.style.top = Math.min(parseFloat(win.style.top), Math.max(0, par.height - 36)) + 'px';
   });
 }
-draggable($('mainmenu')); draggable($('view-password')); draggable($('view-company'));
+draggable($('mainmenu')); draggable($('view-password')); draggable($('view-company')); draggable($('view-brand'));
 let leaving = false;
 window.addEventListener('beforeunload', e => { if (!leaving && DB.sources.some(s => s.byInv)) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -2158,6 +2229,11 @@ async function unwrapKey(o, code) {
   try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.n), additionalData: te.encode(code) }, SS.MK, unb64(o.c))); } catch (x) { return null; }
 }
 async function siteFile() { SS.S.d = await sealed64(SS.MK, SS.cos); return jsonFile(SITE_FILE, SS.S); }
+async function loadBrand() {                                              /* the name and the picture of the brand, for everybody who opens the website */
+  const r = await getFile(BRAND_FILE).catch(() => null);
+  if (r && r.ok) { const j = await r.json().catch(() => null); if (j) { applyBrand(j); keepBrand(BRAND); } }
+  else if (absent(r)) { applyBrand(null); keepBrand(null); }
+}
 async function loadSite() {                                               /* is an Ultra Administrator set up on this website? */
   const r = await getFile(SITE_FILE).catch(() => null);
   if (r && r.ok) { const j = await r.json().catch(() => null); if (j && j.o && j.salt && j.iter) SS.S = j; }
@@ -2189,7 +2265,7 @@ function lgShow(on) { for (const id of LG_ROWS) for (const x of ['', 'L', 'S']) 
 async function siteLogin() {
   const lock = !!SS.me, msg = t => { $('lgMsg').textContent = t; }, note = t => { $('lgNote').textContent = t; };
   locked = true; $('shell').classList.add('locked'); $('preview').hidden = true; $('modal').hidden = true; closeMenus(); $('login').hidden = false; say(''); $('sbhelp').textContent = '';
-  $('lgForgot').hidden = true; $('lgPw').value = ''; $('lgPw2').value = ''; msg(''); $('lgLock').textContent = lock ? 'This application is locked.' : '';
+  $('lgForgot').hidden = true; $('lgPw').value = ''; $('lgPw2').value = ''; msg(''); $('lgLock').textContent = lock ? lockText() : '';
   refreshCmds(); document.title = APP_NAME;
   if (!window.isSecureContext || !crypto.subtle) { $('lgSub').textContent = ''; note(''); $('lgOk').disabled = true; return msg('Open this website with an address that starts with https://'); }
   $('lgCompany').readOnly = false; $('lgUser').readOnly = lock;
@@ -2605,7 +2681,7 @@ $('usRemove').addEventListener('click', async () => {
   const tag = await userTag(id); SS.U.users = SS.U.users.filter(x => x.t !== tag); SS.dir.splice(j, 1); $('usId').value = ''; renderUsers(); usMsg('User ' + id + ' removed.', 'good');
   publish([await usersFile()], 'The user <b>' + esc(id) + '</b> is removed. ' + DATA_HINT);
 });
-
+if (SITE) loadBrand();
 findMode(); refreshSlots(); showLogin();
 </script>
 </body>
